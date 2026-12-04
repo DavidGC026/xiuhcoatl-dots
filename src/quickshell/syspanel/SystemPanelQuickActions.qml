@@ -316,7 +316,7 @@ Item {
                 if (isActive) {
                     disableCaffeine();
                 } else {
-                    enableCaffeine(3600 * 1000);
+                    enableCaffeine(4 * 3600 * 1000); // 4 horas
                 }
             }
 
