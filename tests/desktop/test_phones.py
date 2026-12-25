@@ -159,6 +159,25 @@ class Screen(unittest.TestCase):
         self.assertEqual(notices, [])
 
 
+class Browsing(unittest.TestCase):
+    def test_waits_until_the_folder_exists(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder, tries = Path(root) / "interno", []
+
+            def later(_):
+                tries.append(1)
+                if len(tries) == 3:
+                    folder.mkdir()
+            with patch.object(phones, "kde_call", return_value=[{str(folder): "Interno"}]), patch.object(phones.time, "sleep", later):
+                self.assertEqual(phones.shared_folder("kde1"), str(folder))
+            self.assertEqual(len(tries), 3)
+
+    def test_gives_up_when_nothing_is_shared(self):
+        with patch.object(phones, "kde_call", return_value=[{}]):
+            with self.assertRaises(ValueError):
+                phones.shared_folder("kde1", wait=0)
+
+
 class Sending(unittest.TestCase):
     def test_never_overwrites_phone_files(self):
         taken = {"foto.jpg", "foto (1).jpg"}

@@ -451,16 +451,26 @@ def send_worker(identifier, paths):
     return {"ok": True}
 
 
+def shared_folder(device, wait=6):
+    """KDE Connect responde que ya montó antes de que la carpeta exista: hay que esperarla."""
+    limit = time.monotonic() + wait
+    while True:
+        listed = (kde_call(device, "sftp", "getDirectories") or [{}])[0]
+        folder = next(iter(listed), None) or (kde_call(device, "sftp", "mountPoint") or [""])[0]
+        if folder and os.path.isdir(folder):
+            return folder
+        if time.monotonic() >= limit:
+            raise ValueError("El teléfono se conectó, pero no compartió ninguna carpeta.")
+        time.sleep(0.2)
+
+
 def browse(identifier):
     row = find(identifier, "browse")
     mounted = kde_call(row["_kde"], "sftp", "mountAndWait", timeout=25)
     if not mounted or not mounted[0]:
         detail = (kde_call(row["_kde"], "sftp", "getMountError") or [""])[0]
         raise ValueError("No se pudieron abrir los archivos. Revisa en el teléfono el permiso de archivos de KDE Connect." + (f"\n{str(detail)[:200]}" if detail else ""))
-    listed = (kde_call(row["_kde"], "sftp", "getDirectories") or [{}])[0]
-    folder = next(iter(listed), None) or (kde_call(row["_kde"], "sftp", "mountPoint") or [""])[0]
-    if not folder or not Path(folder).is_dir():
-        raise ValueError("El teléfono se conectó, pero no compartió ninguna carpeta.")
+    folder = shared_folder(row["_kde"])
     subprocess.Popen(["xdg-open", folder], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return {"ok": True, "message": f"Archivos de {row['name']} abiertos."}
 
