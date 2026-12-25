@@ -18,6 +18,18 @@ Los accesos de carpetas proceden de Syncthing local, marcadores de red GTK 3/4 y
 
 El panel permite agregar un acceso y abre únicamente IDs de accesos existentes. También se puede usar `python3 devices.py add NOMBRE URI [--peer EQUIPO]`. Protocolos: `smb`, `sftp`, `dav`, `davs`, `file`; sin contraseñas en URL, parámetros ni fragmentos. Las credenciales y permisos los gestiona el explorador. Los procesos reciben listas de argumentos, sin intérprete de shell.
 
+## Teléfonos
+
+`python3 phones.py status` lista los teléfonos que `adb` y KDE Connect ya reconocen. Es de solo lectura: no enciende servicios ni prueba direcciones. `search`, el botón «Buscar teléfonos», sí inicia el servidor de adb y KDE Connect.
+
+- El mismo teléfono en ambas listas se une por IP o por un nombre que no se repita; ante la duda se muestran dos tarjetas. Si está por cable y por Wi-Fi se usa el cable.
+- Los seriales y los identificadores de KDE Connect no salen en el JSON. Las acciones reciben un `id` derivado y vuelven a comprobar que el teléfono siga disponible.
+- `pair-qr` responde varias líneas JSON: primero la ruta del QR y después el resultado. El QR es de un solo uso, vence a los dos minutos y su imagen se guarda en `$XDG_RUNTIME_DIR` y se borra al terminar o cancelar. `pair-code CÓDIGO [--address IP:PUERTO]` usa el código de seis números. adb recibe ambos secretos por la entrada estándar.
+- `link` pide la vinculación de KDE Connect, muestra la clave de comprobación y espera 30 s a que se acepte en el teléfono.
+- `screen` abre scrcpy. Si el teléfono responde `INJECT_EVENTS` a una tecla nula, usa `--keyboard=uhid --mouse=uhid` y lo explica con un aviso. Si falla, muestra su error y conserva el registro en `~/.local/state/serpantinum/scrcpy.log`.
+- `send` trabaja aparte del panel e informa con un aviso. Con adb confirma cada archivo y nunca reemplaza uno existente (`foto (1).jpg`). Sin adb lo entrega a KDE Connect, que no informa si el envío falla.
+- `browse` y `ring` necesitan KDE Connect vinculado.
+
 ## Guardar y recuperar
 
 ```sh
@@ -45,4 +57,4 @@ Antes de escribir, se valida el respaldo, cada destino y se guarda automáticame
 
 ## Verificación
 
-`python3 -m unittest discover -s tests/desktop -v` usa únicamente directorios temporales y mocks de servicios. No modifica configuraciones del usuario.
+`python3 -m unittest discover -s tests/desktop -v` usa únicamente directorios temporales y mocks de servicios. No modifica configuraciones del usuario ni contacta teléfonos.

@@ -19,7 +19,7 @@ function getWidgetLauncherEntries(i18n) {
 
     return [
         { id: "overview", name: "Vista general", description: "Buscar ventanas y moverlas entre escritorios", icon: "view-grid", fontIcon: "󰕰" },
-        { id: "equipos", name: "Mis equipos", description: "Computadoras, carpetas y sincronización", icon: "network-workgroup", fontIcon: "󰒋" },
+        { id: "equipos", name: "Mis equipos", description: "Teléfonos, computadoras, carpetas y sincronización", icon: "network-workgroup", fontIcon: "󰒋" },
         { id: "respaldo", name: "Guardar y recuperar el escritorio", description: "Exportar o restaurar tu configuración", icon: "document-save", fontIcon: "󰆓" },
         { id: "modos", name: "Modos de uso", description: "Presentación y modo ligero para batería", icon: "preferences-system-power-management", fontIcon: "󰌪" },
         {

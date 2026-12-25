@@ -82,6 +82,33 @@ y se guarda una copia del escritorio actual. En otro monitor se puede adaptar la
 distribución. Los atajos pueden ejecutar programas: importa solo los que reconozcas.
 También está disponible `xiuhcoatl-escritorio --help`.
 
+### Teléfonos en Mis equipos
+
+La sección **Teléfonos** muestra y controla la pantalla de un Android, envía archivos
+a sus Descargas, abre su almacenamiento, lo hace sonar e indica su batería. Se abre
+con el botón de teléfono de la barra, junto a Cafeína; las configuraciones existentes
+lo agregan en Ajustes › Barra › Botones. Pulsa **Conectar teléfono** la primera vez y
+lee el QR desde Ajustes › Opciones de desarrollador › Depuración inalámbrica (Android
+11 o posterior).
+
+| Paquete opcional | Para qué |
+| --- | --- |
+| `android-tools` y `scrcpy` | Vincular, ver y controlar la pantalla, enviar archivos |
+| `kdeconnect` | Ver los archivos del teléfono, hacerlo sonar, enviar sin depuración |
+| `qrencode` | Vincular con QR; sin él se usa el código de seis números |
+
+En algunos teléfonos, como los Xiaomi, adb no puede simular toques. Ahí el panel usa un
+teclado y un ratón virtuales: haz clic en la pantalla para controlarla y pulsa Alt
+izquierdo para soltar el ratón. Para usar el ratón normal, activa «Depuración USB
+(Ajustes de seguridad)» en el teléfono y reinícialo. **Ver archivos** requiere dar a
+KDE Connect el permiso de archivos en el teléfono. Si Android cierra su app en segundo
+plano, permite el inicio automático y quita las restricciones de batería.
+
+Vincular por adb da a este equipo control del teléfono: hazlo solo con los tuyos.
+Android puede apagar la Depuración inalámbrica al reiniciar; actívala y pulsa
+**Buscar teléfonos**. Con cortafuegos, KDE Connect necesita los puertos 1714–1764
+TCP y UDP abiertos en la red local. El iPhone no es compatible con scrcpy.
+
 ### Relojes Heráldico DVG (1.1.1)
 
 El reloj de escritorio ofrece una esfera de numerales romanos, agujas de oro y

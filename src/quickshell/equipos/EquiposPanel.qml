@@ -19,7 +19,7 @@ Item {
     property bool showAllPeers: false
     readonly property string script: Caching.serpantinumDir + "/scripts/desktop/devices.py"
     Keys.onEscapePressed: closeRequested()
-    onVisibleChanged: if (visible) { forceActiveFocus(); refresh(); }
+    onVisibleChanged: if (visible) { forceActiveFocus(); scroll.contentItem.contentY = 0; refresh(); }
 
     function run(args, op) {
         if (probe.running) return;
@@ -27,7 +27,7 @@ Item {
         probe.command = ["python3", script].concat(args);
         probe.running = true;
     }
-    function refresh() { run(["status"], "status"); }
+    function refresh() { run(["status"], "status"); phones.refresh(); }
 
     Process {
         id: probe
@@ -46,28 +46,8 @@ Item {
         }
     }
 
-    component Copy: Text {
-        color: ThemeBackend.text
-        font.family: ThemeBackend.fontFamily
-        font.pixelSize: Scaler.s(14)
-        wrapMode: Text.Wrap
-        textFormat: Text.PlainText
-        Layout.fillWidth: true
-    }
-    component Action: Button {
-        id: button
-        font.family: ThemeBackend.fontFamily
-        font.pixelSize: Scaler.s(13)
-        padding: Scaler.s(11)
-        background: Rectangle {
-            radius: Scaler.s(8)
-            color: button.down ? DvgEstilo.carmin : button.hovered ? ThemeBackend.surface1 : ThemeBackend.surface0
-            border.color: button.activeFocus ? ThemeBackend.text : DvgEstilo.oro
-            border.width: button.activeFocus ? 2 : 1
-            opacity: button.enabled ? 1 : 0.45
-        }
-        contentItem: Text { text: button.text; color: ThemeBackend.text; font: button.font; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-    }
+    component Copy: EquiposTexto {}
+    component Action: EquiposBoton {}
 
     Rectangle { anchors.fill: parent; color: "#99000000"; MouseArea { anchors.fill: parent; onClicked: root.closeRequested() } }
     Rectangle {
@@ -92,6 +72,7 @@ Item {
             FileteHeraldico { Layout.fillWidth: true }
             Copy { visible: root.notice !== ""; text: root.notice; color: DvgEstilo.oro }
             ScrollView {
+                id: scroll
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -99,6 +80,13 @@ Item {
                 ColumnLayout {
                     width: parent.width
                     spacing: Scaler.s(12)
+                    TelefonosSection {
+                        id: phones
+                        active: root.visible
+                        panel: root
+                        onCloseRequested: root.closeRequested()
+                    }
+                    FileteHeraldico { Layout.fillWidth: true }
                     Copy { text: "Red privada · Tailscale"; color: DvgEstilo.oro; font.pixelSize: Scaler.s(18) }
                     Copy { text: root.snapshot.tailscale ? root.snapshot.tailscale.message : "Consulta tus equipos y carpetas compartidas." }
                     Repeater {
