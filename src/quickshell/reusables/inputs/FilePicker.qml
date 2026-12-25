@@ -47,6 +47,17 @@ Popup {
 
     signal fileSelected(string filePath, string fileName)
 
+    // Con multiple, cada clic agrega o quita un archivo y se emite filesSelected.
+    property bool multiple: false
+    property var selectedPaths: []
+    readonly property bool hasSelection: multiple ? selectedPaths.length > 0 : selectedFilePath !== ""
+    signal filesSelected(var paths)
+
+    function toggleFile(path) {
+        const p = path.toString();
+        selectedPaths = selectedPaths.indexOf(p) !== -1 ? selectedPaths.filter(x => x !== p) : selectedPaths.concat([p]);
+    }
+
     property string selectedFilePath: ""
     property string selectedFileName: ""
     property string lastVisitedFolder: ""
@@ -115,6 +126,9 @@ Popup {
                 let fn = folderModel.get(listView.currentIndex, "fileName");
                 if (obj) {
                     pickerRoot.gotoFolder(fp);
+                } else if (pickerRoot.multiple) {
+                    if (!pickerRoot.hasSelection) pickerRoot.toggleFile(fp);
+                    pickerRoot.confirmSelection();
                 } else {
                     pickerRoot.selectedFilePath = pickerRoot.getAbsolutePath(fp);
                     try {
@@ -124,13 +138,20 @@ Popup {
                     }
                     pickerRoot.confirmSelection();
                 }
-            } else if (pickerRoot.selectedFilePath !== "") {
+            } else if (pickerRoot.hasSelection) {
                 pickerRoot.confirmSelection();
             }
         }
     }
 
     function confirmSelection() {
+        if (pickerRoot.multiple) {
+            if (pickerRoot.hasSelection) {
+                pickerRoot.filesSelected(pickerRoot.selectedPaths);
+                pickerRoot.close();
+            }
+            return;
+        }
         if (pickerRoot.selectedFilePath !== "") {
             pickerRoot.fileSelected(pickerRoot.selectedFilePath, pickerRoot.selectedFileName);
             pickerRoot.close();
@@ -155,6 +176,7 @@ Popup {
             searchInput.clear();
         }
 
+        selectedPaths = [];
         let p = initialPath ? initialPath.toString() : "";
         if (p.startsWith("file://")) {
             p = p.substring(7);
@@ -625,7 +647,7 @@ Popup {
                             height: matchesSearch ? Scaler.s(32) : 0
                             visible: matchesSearch
                             radius: pickerRoot.crSmall
-                            color: (pickerRoot.selectedFilePath === pickerRoot.getAbsolutePath(filePath)) ? Qt.alpha(ThemeBackend.mauve, 0.15) : (delegateMa.containsMouse ? ThemeBackend.surface1 : "transparent")
+                            color: (pickerRoot.multiple ? pickerRoot.selectedPaths.indexOf(filePath.toString()) !== -1 : pickerRoot.selectedFilePath === pickerRoot.getAbsolutePath(filePath)) ? Qt.alpha(ThemeBackend.mauve, 0.15) : (delegateMa.containsMouse ? ThemeBackend.surface1 : "transparent")
 
                             RowLayout {
                                 anchors.fill: parent
@@ -666,6 +688,8 @@ Popup {
                                     listView.currentIndex = index;
                                     if (fileIsDir) {
                                         pickerRoot.gotoFolder(filePath);
+                                    } else if (pickerRoot.multiple) {
+                                        pickerRoot.toggleFile(filePath);
                                     } else {
                                         pickerRoot.selectedFilePath = pickerRoot.getAbsolutePath(filePath);
                                         try {
@@ -701,6 +725,9 @@ Popup {
             Text {
                 Layout.fillWidth: true
                 text: {
+                    if (pickerRoot.multiple && pickerRoot.hasSelection) {
+                        return pickerRoot.selectedPaths.map(p => p.split("/").pop()).join(", ");
+                    }
                     if (pickerRoot.selectedFileName !== "") {
                         try {
                             return decodeURIComponent(pickerRoot.selectedFileName);
@@ -710,7 +737,7 @@ Popup {
                     }
                     return typeof I18n !== "undefined" ? I18n.t("guide.file_picker.no_file_selected") : "No file selected";
                 }
-                color: pickerRoot.selectedFileName !== "" ? ThemeBackend.text : ThemeBackend.subtext0
+                color: pickerRoot.hasSelection || pickerRoot.selectedFileName !== "" ? ThemeBackend.text : ThemeBackend.subtext0
                 font.pixelSize: Scaler.s(14)
                 font.family: ThemeBackend.fontFamily
                 elide: Text.ElideRight
@@ -724,9 +751,9 @@ Popup {
                 cornerRadius: pickerRoot.crMedium
                 buttonText: pickerRoot.doneButtonText
                 textFontSize: Scaler.s(13)
-                accentColor: pickerRoot.selectedFilePath !== "" ? ThemeBackend.mauve : ThemeBackend.surface0
-                textColor: pickerRoot.selectedFilePath !== "" ? ThemeBackend.crust : ThemeBackend.subtext0
-                enabled: pickerRoot.selectedFilePath !== ""
+                accentColor: pickerRoot.hasSelection ? ThemeBackend.mauve : ThemeBackend.surface0
+                textColor: pickerRoot.hasSelection ? ThemeBackend.crust : ThemeBackend.subtext0
+                enabled: pickerRoot.hasSelection
                 onClicked: pickerRoot.confirmSelection()
             }
         }
