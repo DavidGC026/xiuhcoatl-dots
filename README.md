@@ -1,110 +1,65 @@
-<div align="center">
-  <img src="marca/logo-oro-256.png" alt="Xiuhcóatl" width="128" />
+<p align="center">
+  <img src="marca/logo-oro-256.png" alt="" width="104">
+</p>
 
-  # Xiuhcóatl
+<h1 align="center">Xiuhcóatl</h1>
 
-  El shell de escritorio de **DVG OS** sobre Hyprland.
-</div>
+<p align="center"><strong>El escritorio de DVG OS para Hyprland</strong></p>
 
-Xiuhcóatl («serpiente de fuego» en náhuatl) es un fork de
-[serpantinum](https://github.com/ilyamiro/serpantinum) de @ilyamiro, hecho con
-Quickshell. Parte de serpantinum 2.5.0 (`upstream-version.txt`) y le agrega lo
-propio de DVG OS:
+**Xiuhcóatl 2.0 dejó de usar Serpantinum.** Al iniciar Hyprland aparecen la barra, el reloj, el dock y el escritorio Órbita. Las aplicaciones se abren desde la barra o desde el botón dorado del dock. Ambos accesos funcionan con el ratón, incluso en una sesión VNC.
 
-- **Tema DVG Carmín y Oro** de fábrica, con la paleta de la marca.
-- **Actualizaciones desde el repositorio de DVG OS** (dvgos.dvguzman.com y su
-  espejo). En Acerca de, Actualizar abre DVG Tools y Reinstalar usa pacman. Ya no
-  hay ningún `curl | eval` a GitHub.
-- **«No molestar»** en el menú de la barra y con Super+Shift+N, apagado de fábrica.
-- **Atajos en español** con un menú de atajos (Super+F1), grabación de pantalla,
-  selector de color, scratchpad y reglas de ventanas.
-- **Fondos de DVG incluidos** (escritorio, castillo y taberna) y `xiuhcoatl-fondos
-  --coleccion` para bajar la colección de serpantinum desde el repo de su autor
-  (~600 MB); el primer inicio lo ofrece con una notificación.
-- **Integración con DVG OS**: Pantallas en red (Super+K y acciones rápidas),
-  Tanatl y Temoa en el dock, fondos de DVG, teclado del instalador y primer
-  inicio con el preset «DVG OS».
+![Inicio de Xiuhcóatl con la taberna DVG, la esfera carmín, seis aplicaciones y los indicadores de memoria y almacenamiento](escritorio/docs/Inicio.png)
 
-## Nombres internos
+## ¿Qué significa Xiuhcóatl?
 
-Para seguir trayendo arreglos de upstream, lo interno conserva el nombre de
-serpantinum: el demonio `serpantinumd`, los binarios `serpantinum-core`,
-`serpantinum-gamma` y `serpantinum-audio`, las rutas `~/.config/serpantinum` y
-`~/.local/state/serpantinum`, y los nombres de D-Bus `org.serpantinum.*`. El
-comando `xiuhcoatl` es el mismo CLI que `serpantinum`.
+**Xiuhcóatl** viene del náhuatl y significa **«serpiente de fuego»**. En la tradición mexica es el arma de Huitzilopochtli, como explica [Noticonquista, de la UNAM](https://www.noticonquista.unam.mx/participante/724/724). En el escritorio, el nombre se refleja en el fuego de la taberna, el movimiento de la esfera y los tonos carmín y oro.
 
-## Instalación
+## Qué cambió en 2.0
 
-En DVG OS viene con el escritorio Hyprland (`dvg-hyprland`). El paquete
-`xiuhcoatl` está en el repositorio `[dvg-os]`:
+La serie 1.x nació como una adaptación de [Serpantinum](https://github.com/ilyamiro/serpantinum). Desde 2.0, Xiuhcóatl tiene sus propios archivos de configuración de Hyprland, paneles, controles de sesión e Inicio. El escritorio funciona sin instalar ni ejecutar Serpantinum. El asistente de migración reconoce el perfil anterior para conservar algunas preferencias y poder restaurarlo.
 
-```sh
-sudo pacman -S xiuhcoatl
-```
+**Código actual** · La carpeta [`escritorio/`](escritorio/) contiene la versión 2.0 completa. La rama `xiuhcoatl-v2` ofrece los mismos archivos directamente en la raíz. En `main` se conservan las rutas de la serie 1.x para quienes aún mantienen el paquete 1.1.2 de DVG OS. Las [instrucciones de 1.x](README-1.x.md) corresponden a esa versión.
 
-## Herramientas de escritorio (1.1.0)
+Hyprland sigue gestionando las ventanas. Quickshell dibuja la barra y los paneles. Órbita, escrito en C++ y Qt Quick, muestra el cajón de aplicaciones y se mantiene detrás de las ventanas. Cuando las ventanas cubren Inicio, la animación de la esfera se pausa.
 
-En el lanzador o en la parte superior del panel del sistema están **Ventanas**,
-**Equipos**, **Respaldo** y **Modos**. También se pueden abrir desde la terminal:
+## Muévete por el escritorio
 
-| Herramienta | Comando | Atajo en la configuración nueva |
+| Acción | Con el ratón | Con el teclado |
 | --- | --- | --- |
-| Vista general | `xiuhcoatl vista` | Super+Tab |
-| Mis equipos | `xiuhcoatl equipos` | Super+Shift+E |
-| Guardar y recuperar | `xiuhcoatl respaldo` | Super+Shift+S |
-| Presentación y modo ligero | `xiuhcoatl modos` | Super+Shift+P |
+| Mostrar Inicio y volver al trabajo | Pulsa **Inicio** y vuelve a pulsarlo | **Alt + F1** |
+| Buscar una aplicación | Pulsa **Aplicaciones** o la cuadrícula dorada | **Alt + F2**, **Super** sola o **Super + D** |
+| Abrir los ajustes | Clic derecho en **Inicio** | **Super + H** |
+| Controlar el brillo, el audio y las conexiones | Pulsa los deslizadores de la barra | **Super + B** |
+| Abrir el calendario | Pulsa la hora | **Super + S** |
+| Ver todos los atajos | En el centro de control, pulsa el teclado | **Super + F1** |
 
-Las configuraciones personales de Hyprland se conservan al actualizar; los atajos
-nuevos se pueden incorporar desde `compositors/hyprland/config/keybinds.lua`.
-La vista general busca por título, aplicación o escritorio. Selecciona una ventana
-y usa Mover para elegir destino; las miniaturas dependen del permiso y soporte de
-captura del compositor. Las ventanas sin captura mantienen su tarjeta seleccionable.
+![Cajón de aplicaciones con búsqueda, categorías de Linux y Android y una fila de favoritas](escritorio/docs/Aplicaciones.png)
 
-El modo presentación oculta y silencia los avisos (también los críticos), guarda
-su historial e impide la inactividad. Muestra si la protección de suspensión del
-sistema está disponible. Al salir o reiniciar el shell se liberan los inhibidores;
-No molestar y los temporizadores personales conservan su configuración anterior.
-`xiuhcoatl presentacion` alterna este modo.
+Con clic derecho en una aplicación puedes colocarla en Inicio, fijarla entre las favoritas o vincularla a la esfera. Si tienes instalado Jarvis, puedes abrirlo desde ahí. Las aplicaciones de Waydroid aparecen en la pestaña Android cuando el sistema publica sus accesos.
 
-El modo ligero reduce las animaciones, elimina transparencias y pausa los fondos
-de video. Puede activarse manualmente o automáticamente con batería. Al desactivarse
-se recuperan las preferencias visuales anteriores. `xiuhcoatl ligero` lo alterna.
+## Prueba la versión independiente
 
-Mis equipos usa Tailscale y Syncthing cuando están instalados y funcionando. Los
-accesos a carpetas deben existir como marcadores o configurarse en el panel;
-no se adivinan rutas ni se crean recursos compartidos. Los servicios no se instalan
-ni se activan automáticamente.
-
-Los respaldos `.xiuhcoatl.zip` incluyen barra, dock, widgets, paleta, tema y atajos;
-no incluyen aplicaciones ni las imágenes referenciadas. Antes de restaurar se
-muestran el contenido y los atajos, se verifica que el archivo siga siendo el mismo
-y se guarda una copia del escritorio actual. En otro monitor se puede adaptar la
-distribución. Los atajos pueden ejecutar programas: importa solo los que reconozcas.
-También está disponible `xiuhcoatl-escritorio --help`.
-
-### Relojes Heráldico DVG (1.1.1)
-
-El reloj de escritorio ofrece una esfera de numerales romanos, agujas de oro y
-segundero carmín; se adapta a formato vertical, horizontal y compacto. Se elige
-en **Super+H → Pantalla → Widgets → Abrir editor**: selecciona el reloj y cambia
-su variante a **Heráldico DVG**.
-
-Para la barra, abre **Super+H → Barra → Módulos → Hora y fecha → Estilo** y elige
-**Heráldico DVG**. Su cartela combina Cinzel, fecha marfil y doble filete de oro;
-funciona en barras horizontales y verticales y conserva el formato de hora,
-los segundos y la visibilidad de fecha que hayas configurado.
-
-Ambos usan el reloj compartido del shell y respetan el modo ligero. Los estilos
-anteriores siguen disponibles; la actualización conserva la selección personal.
-
-## Traer cambios de upstream
+Si estás en `main`, entra primero en `escritorio/`. Si estás en la rama `xiuhcoatl-v2`, usa la raíz. Estos comandos compilan Órbita y abren una vista previa en una ventana. Necesitas CMake, Ninja, un compilador C++20, Qt 6, LayerShellQt y GIO.
 
 ```sh
-git fetch upstream --tags
-git merge v2.x.y          # resolver conflictos y actualizar upstream-version.txt
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDVG_TESTS=ON
+cmake --build build -j 3
+ctest --test-dir build --output-on-failure
+./build/dvg-orbita --home-preview --size 1600x1000 --fondo "$PWD/fondos/taberna.png"
 ```
 
-## Licencia
+Para obtener los dots completos en una carpeta nueva, con Hyprland Lua instalado, ejecuta lo siguiente.
 
-AGPL-3.0, igual que serpantinum (`LICENSE.md`). El README original de upstream
-está en `README.serpantinum.md`.
+```sh
+python3 -B instalar.py --exportar ./perfil-xiuhcoatl --binario build/dvg-orbita
+```
+
+El perfil queda en `perfil-xiuhcoatl/.config` y `perfil-xiuhcoatl/.local`. La sesión actual permanece intacta. Consulta la [guía técnica y de instalación](escritorio/LEEME.md) para revisar las dependencias, adaptar los atajos y probar el arranque en una sesión aislada.
+
+## Historia y mantenimiento
+
+La última versión de la línea anterior que acompaña a esta transición está en la etiqueta `v1.1.2`. Cambiar de rama en este repositorio no actualiza los paquetes de DVG OS ni modifica una sesión de Hyprland que ya está en uso.
+
+## Créditos
+
+El código de Órbita y los recursos derivados de DVLauncher se incluyen bajo [GPLv3](escritorio/LICENSE.txt). Los archivos Lua adaptados de la serie 1.x conservan la [AGPLv3](escritorio/hypr/LICENSE.md). La tipografía Orbitron incluye su [licencia OFL](escritorio/assets/orbita/OFL-Orbitron.txt). El indicador opcional de temperatura usa [Open-Meteo](https://open-meteo.com/). El [código histórico de 1.x](README-1.x.md) conserva su [licencia AGPLv3](LICENSE.md) y los [créditos del proyecto original](README.serpantinum.md).
