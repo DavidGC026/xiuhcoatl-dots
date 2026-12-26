@@ -1,0 +1,578 @@
+#!/usr/bin/python3
+"""Controles de Xiuhcóatl en la sesión Hyprland actual. No requiere root."""
+
+from __future__ import annotations
+
+import contextlib
+import fcntl
+import json
+import os
+import re
+import signal
+import subprocess as sp
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+os.umask(0o077)
+HOME = Path.home()
+CONFIG = Path(os.getenv("XDG_CONFIG_HOME", HOME / ".config")) / "xiuhcoatl"
+SHELL = CONFIG / "shell/shell.qml"
+ORBITA = HOME / ".local/bin/dvg-orbita"
+THIS = Path(__file__).absolute()
+LAB = os.getenv("XIUH_LAB") == "1"
+RT = (
+    Path(os.getenv("XDG_RUNTIME_DIR", "/run/user/" + str(os.getuid())))
+    / "xiuhcoatl"
+    / Path(os.getenv("HYPRLAND_INSTANCE_SIGNATURE", "sin-sesion")).name
+)
+# Private Qt APIs must be built for exactly the installed patch release.
+# On a distribution upgrade, fall back to the distribution package.
+QT = Path("/usr/lib/libQt6Core.so.6").resolve().name.removeprefix("libQt6Core.so.")
+LOCAL_QS = HOME / ".local/lib/xiuhcoatl" / ("quickshell-qt" + QT)
+QS = [str(LOCAL_QS) if os.access(LOCAL_QS, os.X_OK) else "qs", "-p", str(SHELL)]
+PAGES = "system settings calendar music network bluetooth volume notifications shortcuts wallpaper clipboard power clocks windows".split()
+HELP = (
+    """Xiuhcóatl · DVG OS
+  inicio                  mostrar Inicio / volver al espacio de trabajo
+  apps | personalizar     aplicaciones o aspecto de Órbita
+  panel NOMBRE            """
+    + " ".join(PAGES)
+    + """
+  lock | dnd | autohide | awake
+  volume raise|lower|mute-toggle|mic-toggle|0..100
+  brightness raise|lower|1..100
+  screenshot [--full] [--edit] | color | record pantalla|region
+  estado | reload | start
+"""
+)
+
+
+def run(args, *, check=True, timeout=7, **opts):
+    return sp.run(args, capture_output=True, check=check, timeout=timeout, **opts)
+
+
+def out(*args, **opts):
+    return run(list(args), **opts).stdout.decode(errors="replace").strip()
+
+
+def spawn(*args, **opts):
+    return sp.Popen(
+        args, stdin=sp.DEVNULL, stdout=sp.DEVNULL, stderr=sp.DEVNULL, start_new_session=True, **opts
+    )
+
+
+def notify(summary, body=""):
+    with contextlib.suppress(OSError, sp.SubprocessError):
+        run(["notify-send", "-a", "Xiuhcóatl", "-t", "3400", "--", summary, body], timeout=2)
+
+
+def ctl(*args, **opts):
+    return out(*QS, "ipc", "call", "xiuh", *args, **opts)
+
+
+def pref(key, default=False):
+    try:
+        return json.loads((CONFIG / "preferencias.json").read_text()).get(key, default)
+    except (OSError, ValueError, AttributeError):
+        return default
+
+
+def save(path, data):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w") as f:
+        f.write(data)
+    os.replace(f.name, path)
+
+
+@contextlib.contextmanager
+def guard(name, block=False):
+    with (RT / (name + ".lock")).open("a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX | (0 if block else fcntl.LOCK_NB))
+        yield
+
+
+def proc_matches(pid, *parts):
+    try:
+        args = (Path("/proc") / str(int(pid)) / "cmdline").read_bytes().split(b"\0")
+        return all(os.fsencode(part) in args for part in parts)
+    except (ValueError, OSError):
+        return False
+
+
+def session_pid():
+    try:
+        pid = int((RT / "sesion.pid").read_text())
+        return pid if proc_matches(pid, THIS, "start") else None
+    except (OSError, ValueError):
+        return None
+
+
+def session():
+    """Run one set of processes per compositor. Never manage an unrelated session."""
+    if not os.environ.get("WAYLAND_DISPLAY") or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        raise RuntimeError("Se necesita una sesión de Hyprland.")
+    event = RT.parents[1] / "hypr" / RT.name / ".socket2.sock"
+    if not event.is_socket():
+        raise RuntimeError("Hyprland no respondió.")
+    running = True
+    restart = set()
+
+    def signal_handler(sig, _frame):
+        nonlocal running
+        if sig == signal.SIGHUP:
+            restart.update(["panel", "inicio"])
+        else:
+            running = False
+
+    for sig in [signal.SIGHUP, signal.SIGINT, signal.SIGTERM]:
+        signal.signal(sig, signal_handler)
+    logdir = Path(os.getenv("XDG_STATE_HOME", HOME / ".local/state")) / "xiuhcoatl"
+    logdir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    commands = {"panel": QS + ["-n"], "inicio": [str(ORBITA), "--inicio"]}
+    if not LAB:
+        names = [
+            v
+            for v in (
+                "WAYLAND_DISPLAY",
+                "XDG_CURRENT_DESKTOP",
+                "XDG_SESSION_TYPE",
+                "XDG_SESSION_ID",
+                "HYPRLAND_INSTANCE_SIGNATURE",
+                "DISPLAY",
+            )
+            if os.getenv(v)
+        ]
+        if names:
+            run(["systemctl", "--user", "import-environment", *names], check=False)
+        run(["systemctl", "--user", "start", "hyprpolkitagent.service"], check=False, timeout=12)
+        commands["reposo"] = ["hypridle", "-c", str(CONFIG / "hypridle.conf")]
+    save(RT / "sesion.pid", str(os.getpid()))
+    procs = {}
+    retry = {}
+    started = {}
+
+    def shutdown(name):
+        child = procs.pop(name, None)
+        if child is None or child.poll() is not None:
+            return
+        child.terminate()
+        try:
+            child.wait(3)
+        except sp.TimeoutExpired:
+            child.kill()
+            child.wait(2)
+
+    try:
+        while running and event.is_socket():
+            for name, cmd in commands.items():
+                if name in restart:
+                    restart.discard(name)
+                    shutdown(name)
+                    retry.pop(name, None)
+                child = procs.get(name)
+                now = time.monotonic()
+                if child is not None:
+                    if child.poll() is None:
+                        continue
+                    del procs[name]
+                    count = (retry.get(name, (0, 0))[0] + 1) if now - started[name] < 20 else 1
+                    retry[name] = (count, now + min(30, 0.35 * 2 ** min(7, count - 1)))
+                if now < retry.get(name, (0, 0))[1]:
+                    continue
+                path = logdir / (name + ".log")
+                if path.exists() and path.stat().st_size > 500_000:
+                    os.replace(path, logdir / (name + ".anterior"))
+                with path.open("ab") as log:
+                    procs[name] = sp.Popen(
+                        cmd, stdin=sp.DEVNULL, stdout=log, stderr=sp.STDOUT, start_new_session=True
+                    )
+                started[name] = now
+            time.sleep(0.35)
+    finally:
+        for name in tuple(procs):
+            shutdown(name)
+        (RT / "sesion.pid").unlink(missing_ok=True)
+
+
+def hypr(name):
+    return json.loads(out("hyprctl", "-j", name))
+
+
+def focus(ws):
+    run(["hyprctl", "dispatch", 'hl.dsp.focus({workspace="' + str(int(ws)) + '"})'])
+
+
+def inicio(monitor=""):
+    """Never move clients. A second click returns to the stored nonempty space."""
+    with guard("inicio"):
+        ctl("close", check=False)
+        run([str(ORBITA), "--close"], check=False)
+        monitors = hypr("monitors")
+        selected = next((m for m in monitors if m["name"] == monitor), None)
+        if selected is None:
+            selected = next((m for m in monitors if m["name"].startswith("eDP")), None)
+        if selected is None:
+            selected = next(m for m in monitors if m["focused"])
+        monitor = selected["name"]
+        current = int(selected["activeWorkspace"]["id"])
+        workspaces = {int(w["id"]): w for w in hypr("workspaces")}
+        path = RT / ("volver-" + re.sub(r"[^\w-]", "", monitor))
+        record = [None, None]
+        if path.exists():
+            with contextlib.suppress(ValueError, OSError):
+                record = json.loads(path.read_text())
+        if not selected.get("focused"):
+            run(["hyprctl", "dispatch", "hl.dsp.focus({monitor=" + str(int(selected["id"])) + "})"])
+        special = selected.get("specialWorkspace", {}).get("name", "")
+        if special.startswith("special:") and re.fullmatch(r"[\w.-]+", special[8:]):
+            run(["hyprctl", "dispatch", 'hl.dsp.workspace.toggle_special("' + special[8:] + '")'])
+        if not workspaces.get(current, {}).get("windows", 0):
+            if (
+                current == record[0]
+                and record[1] in workspaces
+                and workspaces[record[1]].get("monitor") == monitor
+            ):
+                path.unlink(missing_ok=True)
+                focus(record[1])
+            return
+        free = next((i for i in range(1, 10000) if i not in workspaces), None)
+        if free is not None:
+            save(path, json.dumps([free, current]))
+            focus(free)
+
+
+def lock():
+    if LAB:
+        return
+    # Do not attempt a lock overlay of our own. Always delegate to the PAM client.
+    control = (RT / "bloqueo.lock").open("a")
+    fcntl.flock(control, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    os.set_inheritable(control.fileno(), True)
+    os.execlp("hyprlock", "hyprlock", "-c", str(CONFIG / "hyprlock.conf"))
+
+
+def backlight():
+    paths = sorted(Path("/sys/class/backlight").glob("*"))
+    if not paths:
+        raise RuntimeError("Esta pantalla no expone control de brillo.")
+    p = paths[0]
+    return p.name, int((p / "brightness").read_text()), max(1, int((p / "max_brightness").read_text()))
+
+
+def set_level(name, value):
+    if not LAB:
+        session_id = os.getenv("XDG_SESSION_ID") or "self"
+        obj = out(
+            "busctl",
+            "--system",
+            "call",
+            "org.freedesktop.login1",
+            "/org/freedesktop/login1",
+            "org.freedesktop.login1.Manager",
+            "GetSession",
+            "s",
+            session_id if session_id != "self" else "",
+        )
+        path = obj.split('"')[1]
+        run(
+            [
+                "busctl",
+                "--system",
+                "call",
+                "org.freedesktop.login1",
+                path,
+                "org.freedesktop.login1.Session",
+                "SetBrightness",
+                "ssu",
+                "backlight",
+                name,
+                str(value),
+            ]
+        )
+
+
+def osd(kind, value):
+    ctl("osd", kind, str(value), check=False)
+
+
+def brightness(action):
+    with guard("brillo", True):
+        name, current, top = backlight()
+        stored = RT / "brillo"
+        if action == "read":
+            print(round(current * 100 / top))
+            return
+        if action == "restore":
+            if not stored.exists():
+                return
+            previous, dimmed = json.loads(stored.read_text())
+            stored.unlink(missing_ok=True)
+            if current == dimmed:
+                set_level(name, previous)
+            return
+        if action == "dim":
+            dimmed = min(current, max(1, round(top * 0.1)))
+            if not stored.exists() and dimmed != current:
+                save(stored, json.dumps([current, dimmed]))
+                set_level(name, dimmed)
+            return
+        if action in ("raise", "lower"):
+            level = round(current * 100 / top) + (5 if action == "raise" else -5)
+        else:
+            level = int(action)
+        level = max(1, min(level, 100))
+        set_level(name, max(1, round(top * level / 100)))
+        stored.unlink(missing_ok=True)
+        osd("brightness", level)
+
+
+def volume(action):
+    sink = "@DEFAULT_AUDIO_SOURCE@" if action == "mic-toggle" else "@DEFAULT_AUDIO_SINK@"
+    with guard("volumen", True):
+        if LAB:
+            return osd("volume", 63)
+        if action in ("mute-toggle", "mic-toggle"):
+            run(["wpctl", "set-mute", sink, "toggle"])
+        else:
+            value = {"raise": "5%+", "lower": "5%-"}.get(action)
+            if not value:
+                value = str(max(0, min(int(action), 100))) + "%"
+            run(["wpctl", "set-volume", "-l", "1.0", sink, value])
+        status = out("wpctl", "get-volume", sink)
+        level = -1 if "MUTED" in status else round(100 * float(status.split()[1]))
+        osd("mic" if action == "mic-toggle" else "volume", level)
+
+
+def idle(action):
+    if LAB:
+        return
+    if action == "resume":
+        brightness("restore")
+        return
+    if action == "on":
+        run(["hyprctl", "dispatch", 'hl.dsp.dpms({action="on"})'])
+        return
+    if pref("awake", False):
+        return
+    if action == "dim":
+        brightness("dim")
+    elif action == "lock":
+        lock()
+    elif action == "off":
+        run(["hyprctl", "dispatch", 'hl.dsp.dpms({action="off"})'])
+    elif action == "suspend":
+        run(["systemctl", "suspend"], timeout=60)
+
+
+def select(point=False):
+    proc = run(["slurp"] + (["-p"] if point else []), timeout=None, check=False)
+    region = proc.stdout.decode().strip()
+    if proc.returncode or not re.fullmatch(r"-?\d+,-?\d+ \d+x\d+", region):
+        raise SystemExit(0)
+    return region
+
+
+def folder(kind, subdir):
+    dest = Path(out("xdg-user-dir", kind)) / subdir
+    dest.mkdir(parents=True, exist_ok=True)
+    return dest / ("DVG-" + time.strftime("%Y%m%d-%H%M%S") + "-" + str(int(time.time_ns() % 1000000)))
+
+
+def screenshot(flags):
+    args = ["grim"]
+    if "--full" not in flags:
+        args += ["-g", select()]
+    path = folder("PICTURES", "Capturas de pantalla").with_suffix(".png")
+    if "--edit" in flags:
+        data = run(args + ["-"], timeout=20).stdout
+        run(["satty", "--filename", "-", "--output-filename", str(path)], timeout=None, input=data)
+    else:
+        run(args + [str(path)], timeout=20)
+        run(["wl-copy", "--type", "image/png"], input=path.read_bytes())
+        notify("Captura copiada", path.name)
+
+
+def picker():
+    point = select(True)
+    ppm = run(["grim", "-g", point, "-t", "ppm", "-"]).stdout
+    value = out("magick", "ppm:-", "-depth", "8", "-format", "%[hex:p{0,0}]", "info:", input=ppm)
+    if re.fullmatch("[0-9a-fA-F]{6,8}", value):
+        value = "#" + value[:6].upper()
+        run(["wl-copy"], input=value.encode())
+        notify("Color copiado", value)
+
+
+def record(mode):
+    recordfile = RT / "grabar.json"
+    with guard("grabar"):
+        data = json.loads(recordfile.read_text()) if recordfile.exists() else {}
+        if data and proc_matches(data["pid"], "wf-recorder", data["dest"]):
+            os.kill(int(data["pid"]), signal.SIGINT)
+            recordfile.unlink(missing_ok=True)
+            ctl("recording", "false", check=False)
+            notify("Grabación detenida", Path(data["dest"]).name)
+            return
+        args = ["wf-recorder"]
+        if mode == "region":
+            args += ["-g", select()]
+        else:
+            args += ["-o", next(m["name"] for m in hypr("monitors") if m["focused"])]
+        path = str(folder("VIDEOS", "Grabaciones").with_suffix(".mp4"))
+        child = spawn(*args, "-f", path)
+        time.sleep(0.4)
+        if child.poll() is not None:
+            raise RuntimeError("No se inició la grabación.")
+        save(recordfile, json.dumps({"pid": child.pid, "dest": path}))
+        ctl("recording", "true", check=False)
+        notify("Grabando pantalla", "Pulsa el indicador rojo para detenerla.")
+
+
+def weather():
+    # Keep the configured provider. The only parameters from the profile are
+    # two rounded city-scale coordinates. No automatic location lookup.
+    from urllib.parse import urlencode
+    from urllib.request import urlopen
+
+    f = CONFIG / "zona.json"
+    if LAB or not f.exists() or not pref("weather", True):
+        return
+    zone = json.loads(f.read_text())
+    lat, lon = round(float(zone["lat"]), 1), round(float(zone["lon"]), 1)
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return
+    q = urlencode(
+        dict(latitude=lat, longitude=lon, current="temperature_2m,weather_code,is_day", forecast_days=1)
+    )
+    cache = RT / "temperatura"
+    if not cache.exists() or time.time() - cache.stat().st_mtime > 840:
+        try:
+            with urlopen("https://api.open-meteo.com/v1/forecast?" + q, timeout=8) as res:
+                info = json.loads(res.read(32768))["current"]
+            data = {
+                "c": round(float(info["temperature_2m"]), 1),
+                "code": int(info["weather_code"]),
+                "day": bool(info["is_day"]),
+                "time": time.strftime("%H:%M"),
+            }
+            save(cache, json.dumps(data))
+        except (ValueError, OSError, KeyError):
+            pass
+    if cache.exists() and time.time() - cache.stat().st_mtime < 3600:
+        print(cache.read_text())
+
+
+def clipboard(key):
+    if not key.isdigit():
+        return
+    # Only an integer travels through argv. Entries are never sent to a shell.
+    data = run(["cliphist", "decode"], input=(key + "\t\n").encode(), timeout=12).stdout
+    run(["wl-copy"], input=data, timeout=12)
+
+
+def main(args):
+    cmd = args[0] if args else "help"
+    arg = args[1] if len(args) > 1 else ""
+    RT.mkdir(parents=True, mode=0o700, exist_ok=True)
+    if cmd == "start":
+        with guard("sesion"):
+            session()
+    elif cmd == "estado":
+        print("Xiuhcóatl 2.0.0 ·", ctl("estado"), "·", out(str(ORBITA), "--estado-inicio"))
+    elif cmd in ("stop", "reload"):
+        pid = session_pid()
+        if cmd == "reload":
+            run(["hyprctl", "reload"])
+        if pid:
+            os.kill(pid, signal.SIGHUP if cmd == "reload" else signal.SIGTERM)
+        elif cmd == "reload":
+            spawn(str(THIS), "start")
+    elif cmd == "inicio":
+        inicio(arg)
+    elif cmd in ("apps", "personalizar"):
+        ctl("close", check=False, timeout=2)
+        os.execv(ORBITA, [str(ORBITA)] + (["--panel"] if cmd == "personalizar" else []))
+    elif cmd == "panel" and arg in PAGES:
+        run([str(ORBITA), "--close"], check=False)
+        ctl("toggle", arg)
+    elif cmd in ("awake", "dnd", "autohide"):
+        ctl("option", cmd)
+    elif cmd == "recording":
+        path = RT / "grabar.json"
+        cfg = json.loads(path.read_text()) if path.exists() else {}
+        print("true" if cfg and proc_matches(cfg["pid"], "wf-recorder", cfg["dest"]) else "false")
+    elif cmd == "brightness":
+        brightness(arg)
+    elif cmd == "volume":
+        volume(arg)
+    elif cmd == "idle":
+        idle(arg)
+    elif cmd == "lock":
+        lock()
+    elif cmd == "shortcuts":
+        names = [(1, "Mayús"), (4, "Ctrl"), (8, "Alt"), (64, "Super")]
+        rows = []
+        for b in hypr("binds"):
+            if not b["description"]:
+                continue
+            key = b.get("key", "").replace("RETURN", "Enter").replace("SPACE", "Espacio")
+            keys = [title for mask, title in names if b["modmask"] & mask] + [key]
+            rows.append({"label": b["description"], "keys": " + ".join(keys)})
+        print(json.dumps(sorted(rows, key=lambda d: d["label"])))
+    elif cmd == "panel-action" and arg in (
+        "screenshot",
+        "record",
+        "color",
+        "nmtui",
+        "pavucontrol",
+        "monitor",
+    ):
+        if LAB:
+            return
+        time.sleep(0.33)
+        if arg == "screenshot":
+            screenshot(args[2:])
+        elif arg == "record":
+            record("pantalla")
+        elif arg == "color":
+            picker()
+        elif arg == "monitor":
+            spawn("gtk-launch", "io.missioncenter.MissionCenter")
+        elif arg == "nmtui":
+            spawn("kitty", "--title", "Red · Xiuhcóatl", "nmtui")
+        else:
+            spawn("pavucontrol")
+    elif cmd == "power" and arg in ("suspend", "reboot", "poweroff", "logout"):
+        if LAB:
+            return
+        if arg == "logout":
+            run(["hyprctl", "dispatch", "hl.dsp.exit()"])
+        else:
+            run(["systemctl", arg], timeout=90)
+    elif cmd == "screenshot":
+        screenshot(args[1:])
+    elif cmd == "record":
+        record(arg)
+    elif cmd == "color":
+        picker()
+    elif cmd == "weather":
+        weather()
+    elif cmd == "clip":
+        clipboard(arg)
+    else:
+        print(HELP)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except BlockingIOError:
+        pass
+    except (OSError, ValueError, RuntimeError, sp.SubprocessError, IndexError, KeyError) as e:
+        print("Xiuhcóatl:", type(e).__name__, file=sys.stderr)
+        if len(sys.argv) > 1 and sys.argv[1] not in ("estado", "start", "stop", "idle"):
+            notify(
+                "Xiuhcóatl",
+                "No se pudo completar la acción. Revisa los dispositivos y los permisos de la sesión.",
+            )
+        raise SystemExit(1)

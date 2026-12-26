@@ -1,0 +1,108 @@
+import QtQuick
+import QtQuick.Controls as QQC
+import Quickshell
+import Quickshell.Wayland
+
+PanelWindow {
+    id:win
+    required property string outputName
+    readonly property string page:Hub.page
+    readonly property var routes:({
+        system:["Centro de control","Control.qml"],
+        settings:["Ajustes de escritorio","SettingsPage.qml"],
+        wallpaper:["Fondos","Walls.qml"],
+        clocks:["Reloj","Clocks.qml"],
+        calendar:["Calendario","Agenda.qml"],
+        music:["Música","Music.qml"],
+        network:["Conexiones de red","RadioPage.qml"],
+        bluetooth:["Bluetooth","RadioPage.qml"],
+        volume:["Sonido","Sound.qml"],
+        power:["Sesión y energía","Power.qml"],
+        shortcuts:["Atajos de teclado","Lists.qml"],
+        clipboard:["Portapapeles","Lists.qml"],
+        windows:["Ventanas abiertas","Lists.qml"],
+        notifications:["Notificaciones","Inbox.qml"]
+    })
+    readonly property var route:routes[page] || []
+    WlrLayershell.namespace:"xiuhcoatl-panel"
+    WlrLayershell.layer:WlrLayer.Overlay
+    WlrLayershell.keyboardFocus:WlrKeyboardFocus.Exclusive
+    anchors {top:true;bottom:true;left:true;right:true}
+    exclusionMode:ExclusionMode.Ignore
+    color:"transparent"
+    visible:page!=="" && Hub.sheetScreen===outputName
+    Item {
+        id:root;anchors.fill:parent;focus:true
+        Keys.onEscapePressed:Hub.close()
+        Keys.onBackPressed:Hub.back()
+        Rectangle {anchors.fill:parent; color:"#51060307"}
+        MouseArea {
+            anchors.fill:parent;acceptedButtons:Qt.AllButtons
+            onClicked:Hub.close()
+        }
+        Rectangle {
+            id:card
+            readonly property bool center:win.page==="calendar" || win.page==="power" || win.page==="windows"
+            readonly property bool wide:win.page==="shortcuts" || win.page==="wallpaper" || win.page==="windows"
+            width:Math.min(win.width-26,wide?610:456)
+            height:Math.min(win.height-85,118+(section.item?.implicitHeight || 0))
+            x: center ? Math.round((root.width-width)*.5) : win.width-width-16
+            y:win.page==="power"||win.page==="windows"?Math.round((win.height-height)*.5):60
+            color:Hub.paper
+            gradient:Gradient {
+                GradientStop {position:0;color:"#261115"}
+                GradientStop {position:.29;color:"#150c10"}
+                GradientStop {position:1;color:"#110a0e"}
+            }
+            radius:25;border.width:1;border.color:"#916035"
+            MouseArea {anchors.fill:parent;acceptedButtons:Qt.AllButtons}
+            Item {
+                x:22;y:16;width:parent.width-44;height:62
+                Row {
+                    id:header
+                    height:parent.height; spacing:12
+                    Chip {
+                        glyph:"back";visible:Hub.previousPage!=="";onClicked:Hub.back()
+                        anchors.verticalCenter:parent.verticalCenter;tip:"Volver"
+                    }
+                    Column {
+                        spacing:6
+                        anchors.verticalCenter:parent.verticalCenter
+                        Row {
+                            spacing:7
+                            Mark {width:16}
+                            Caption {text:"XIUHCÓATL"; font.family:Hub.tech;color:Hub.gold;font.letterSpacing:2;font.pixelSize:11}
+                        }
+                        Caption {
+                            text:win.route[0] || ""
+                            width:card.width-(Hub.previousPage?155:104)
+                            font.pixelSize:card.width<380?21:25; font.weight:Font.DemiBold
+                        }
+                    }
+                }
+                Chip {
+                    anchors.right:parent.right; anchors.verticalCenter:parent.verticalCenter
+                    glyph:"close"; tip:"Cerrar"; onClicked:Hub.close()
+                }
+            }
+            Rectangle {x:22; y:85; width:parent.width-44; color:"#473029"; height:1}
+            Flickable {
+                id:view
+                x:12;y:99;width:parent.width-24; height:parent.height-118
+                contentHeight:section.item?.implicitHeight || 0
+                contentWidth:width
+                boundsBehavior:Flickable.StopAtBounds
+                clip:true
+                QQC.ScrollBar.vertical: QQC.ScrollBar {policy:view.contentHeight>view.height+1?QQC.ScrollBar.AsNeeded:QQC.ScrollBar.AlwaysOff}
+                Loader {
+                    id:section
+                    x:10; width:parent.width-20
+                    active:win.visible
+                    focus:true
+                    source:win.route[1] || ""
+                    onSourceChanged:view.contentY=0
+                }
+            }
+        }
+    }
+}
