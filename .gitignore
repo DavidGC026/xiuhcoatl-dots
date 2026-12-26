@@ -1,0 +1,11 @@
+/build/
+/build-*/
+/CMakeUserPresets.json
+__pycache__/
+*.pyc
+*.qmlc
+*.user
+
+
+/perfil-xiuhcoatl/
+/.ruff_cache/

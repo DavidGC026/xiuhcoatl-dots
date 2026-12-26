@@ -1,0 +1,112 @@
+#!/usr/bin/bash
+# Prueba real de dos inicios de Hyprland, sin entrada ni bus del usuario.
+set -euo pipefail
+umask 077
+src=$(cd "$(dirname "$0")/.." && pwd -P)
+binary=$(realpath "${1:?Indica la ruta del ejecutable dvg-orbita}")
+motor=${2:-}
+if [[ -n "$motor" ]]; then motor=$(realpath "$motor"); fi
+if [[ "${XIUH_TEST_PRIVATE:-}" != 1 ]]; then
+    rt=$(mktemp -d /tmp/xiuh.XXXXXX)
+    trap 'python3 -c "import shutil,sys;shutil.rmtree(sys.argv[1])" "$rt"' EXIT
+    mkdir -p "$rt/perfil/.config/hypr" "$rt/perfil/.local/share/dvg-os/fondos"
+    cp "$src/fondos/taberna.png" "$rt/perfil/.local/share/dvg-os/fondos/dvg-taberna.png"
+    env -i XIUH_LAB=1 XIUH_TEST_PRIVATE=1 USER="$(id -un)" LOGNAME="$(id -un)" \
+        HOME="$rt/perfil" XDG_CONFIG_HOME="$rt/perfil/.config" XDG_RUNTIME_DIR="$rt" \
+        PATH="$rt/perfil/.local/bin:/usr/bin:/bin" TERM=xterm LANG=es_MX.UTF-8 \
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent XDG_SESSION_TYPE=wayland \
+        HYPRLAND_NO_SD_NOTIFY=1 HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_RT=1 HYPRLAND_NO_DBUS=1 \
+        HYPRLAND_NO_HYPRCURSOR=1 GIO_USE_VFS=local LP_NUM_THREADS=3 AQ_NO_MODIFIERS=1 \
+        QT_FORCE_STDERR_LOGGING=1 KWIN_DRM_USE_MODIFIERS=0 \
+        dbus-run-session -- "$src/tests/sesion.sh" "$binary" "$motor"
+    exit
+fi
+[[ "$XIUH_LAB" == 1 && "$XDG_RUNTIME_DIR" == /tmp/xiuh.?????? && "$HOME" == "$XDG_RUNTIME_DIR/perfil" ]]
+[[ "$DBUS_SYSTEM_BUS_ADDRESS" == "unix:path=/nonexistent" ]]
+cd "$XDG_RUNTIME_DIR"
+args=(--binario "$binary")
+if [[ -n "$motor" ]]; then args+=(--motor "$motor"); fi
+inner=""
+outer=""
+end_session(){
+    if [[ -n "$inner" && -e /proc/$inner/environ ]] &&
+        tr '\0' '\n' </proc/"$inner"/environ | grep -Fx "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >/dev/null;then
+        kill -TERM "$inner" 2>/dev/null || true
+        for _ in {1..22}; do [[ -d "/proc/$inner" ]] || break; sleep .05; done
+        if [[ -d /proc/$inner ]] && [[ "$(cat /proc/"$inner"/comm)" == Hyprland ]];then
+            kill -KILL "$inner" 2>/dev/null || true
+        fi
+        wait "$inner" 2>/dev/null || true
+    fi
+    inner=""
+}
+cleanup(){
+    if [[ -x "$HOME/.local/bin/xiuhcoatl" ]];then "$HOME/.local/bin/xiuhcoatl" stop || true; fi
+    end_session
+    if [[ -n "$outer" ]];then kill -TERM "$outer" 2>/dev/null || true; fi
+}
+trap cleanup EXIT
+trap 'tail -n 14 "$HOME"/.local/state/xiuhcoatl/panel.log 2>/dev/null || true' ERR
+kwin_wayland --virtual --no-kactivities --no-global-shortcuts --no-lockscreen \
+    --socket xiuh-test --width 1920 --height 1200 >kwin.log 2>&1 &
+outer=$!
+for _ in {1..100};do [[ -S xiuh-test ]] && break; sleep .07; done
+[[ -S xiuh-test ]]
+export XDG_CURRENT_DESKTOP=Hyprland
+cfg="$HOME/.config/hypr/hyprland.lua"
+echo 'hl.monitor({output="",mode="preferred",position="auto",scale=1})
+hl.bind("SUPER + E", hl.dsp.exec_cmd("true"))
+hl.bind("SUPER + D", hl.dsp.exec_cmd("true"))' > "$cfg"
+cp "$cfg" original.lua
+begin(){
+    unset HYPRLAND_INSTANCE_SIGNATURE
+    WAYLAND_DISPLAY=xiuh-test Hyprland --config "$cfg" >hyprland.log 2>&1 &
+    inner=$!
+    for _ in {1..110};do
+        which_sig=$(find "$XDG_RUNTIME_DIR/hypr" -mindepth 1 -maxdepth 1 -type d -printf "%T@ %f\n" 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2 || true)
+        if [[ -n "$which_sig" && -S "$XDG_RUNTIME_DIR/hypr/$which_sig/.socket.sock" ]];then
+            export HYPRLAND_INSTANCE_SIGNATURE="$which_sig"
+            hyprctl -j monitors 2>/dev/null | jq -e 'length>0' >/dev/null && break
+        fi
+        sleep .1
+    done
+    export WAYLAND_DISPLAY=wayland-1
+    [[ -S "$XDG_RUNTIME_DIR/wayland-1" && -n "$HYPRLAND_INSTANCE_SIGNATURE" ]]
+    hyprctl -j configerrors | jq -e 'map(select(.!=""))|length==0' >/dev/null
+}
+begin
+python3 -B "$src/instalar.py" "${args[@]}"
+hyprctl -j binds | jq -e 'length==91' >/dev/null
+hyprctl getoption -j input:kb_layout | jq -e '.str=="latam"' >/dev/null
+xiuhcoatl stop
+sleep .84
+end_session
+# The real start event, no launcher shortcut and no explicit start command.
+begin
+python3 -B "$src/instalar.py" --estado
+for page in system settings clocks calendar wallpaper volume network bluetooth music clipboard windows shortcuts notifications power;do
+    xiuhcoatl panel "$page"
+    sleep .20
+    xiuhcoatl estado | grep -F "· $page ·" >/dev/null
+    hyprctl layers -j | jq -e '[..|objects|select(.namespace=="xiuhcoatl-panel")]|length==1' >/dev/null
+done
+xiuhcoatl panel power
+hyprctl dispatch 'hl.dsp.exec_cmd([[kitty -c NONE --title Laboratorio /usr/bin/sleep 60]])' >/dev/null
+for _ in {1..35}; do xiuhcoatl estado|grep -q 'Inicio cubierto' && break; sleep .1; done
+xiuhcoatl estado|grep 'Inicio cubierto'
+origin=$(hyprctl -j activeworkspace|jq .id)
+xiuhcoatl inicio
+sleep .58
+xiuhcoatl estado|grep 'Inicio visible'
+xiuhcoatl inicio
+sleep .58
+[[ "$(hyprctl -j activeworkspace|jq .id)" == "$origin" ]]
+notify-send -a "Xiuhcóatl" -t 2500 "Prueba local de avisos"
+sleep .42
+hyprctl -j layers|jq -e '[..|objects|select(.namespace=="xiuhcoatl-aviso")]|length==1' >/dev/null
+if grep -E 'Binding loop|ReferenceError|TypeError|Invalid property|Type .* unavailable|Cannot assign' "$HOME"/.local/state/xiuhcoatl/panel.log;then exit 1;fi
+python3 -B "$src/instalar.py" --quitar
+cmp "$cfg" original.lua
+hyprctl -j binds|jq -e 'length==2' >/dev/null
+[[ ! -e "$HOME/.local/bin/xiuhcoatl" ]]
+echo "Inicio automático, 14 paneles, 91 atajos, regreso, avisos y reversión correctos."

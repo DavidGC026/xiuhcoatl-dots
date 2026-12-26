@@ -1,0 +1,141 @@
+# Guía técnica de Xiuhcóatl 2.0
+
+Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles del sistema, la capa de escritorio Órbita y el cajón de aplicaciones. La versión 2.0 funciona de forma independiente de Serpantinum. La [portada](README.md) explica el origen del nombre y la navegación básica.
+
+## Mapa del código
+
+| Bloque | Archivos de trabajo | Función |
+| --- | --- | --- |
+| Arranque | `hyprland.lua`, `hypr/autostart.lua`, `hypr/env.lua` | Hyprland carga los módulos propios, inicia el historial de portapapeles y llama a `xiuhcoatl start`. Las integraciones opcionales de KWallet y DVG OS se ejecutan solo si existen. |
+| Ventanas y teclado | `hypr/keybinds.lua`, `hypr/settings.lua`, `hypr/rules.lua`, `hypr/monitors.lua`, `hypr/dvg.lua` | Atajos, disposición, gestos, scratchpad y reglas. El perfil toma la distribución elegida en el sistema y usa `latam` como alternativa. |
+| Sesión | `bin/xiuhcoatl` | Mantiene una instancia por compositor. Inicia Quickshell, Órbita e Hypridle. Las teclas y los botones comparten comandos. Los procesos se detienen al desaparecer la sesión. |
+| Barra y escritorio | `shell/shell.qml`, `shell/Hub.qml`, `shell/Bar.qml`, `shell/Desktop.qml`, `shell/Dock.qml` | Quickshell crea capas por monitor. La barra permite ir a Inicio con el ratón. El dock se repliega cuando hay ventanas y vuelve al acercar el puntero al borde inferior. |
+| Reloj y ajustes | `shell/Herald.qml`, `shell/Clocks.qml`, `shell/SettingsPage.qml`, `shell/Agenda.qml`, `shell/Walls.qml` | Reloj heráldico, digital u oculto, calendario y fondos. Elige una imagen de la carpeta DVG o de su subcarpeta `medievales`. |
+| Paneles | `shell/Panels.qml`, `shell/Control.qml`, `shell/RadioPage.qml`, `shell/Sound.qml`, `shell/Music.qml`, `shell/Power.qml` | Red, Bluetooth, PipeWire, brillo, reproductores MPRIS y sesión. Las acciones de energía requieren un segundo botón de confirmación. |
+| Avisos y listas | `shell/Notice.qml`, `shell/Inbox.qml`, `shell/HeadsUp.qml`, `shell/Lists.qml` | Notificaciones, indicadores breves, ventanas, atajos e historial. El panel de portapapeles consulta `cliphist` al abrirse. |
+| Inicio persistente | `supervisor.cpp`, `home.cpp`, `home.h`, `qml/Inicio.qml` | Una capa inferior muestra hasta seis aplicaciones, la esfera y dos medidores. Recibe clics en controles concretos. El supervisor usa eventos de Hyprland para pausar la esfera cuando una ventana a pantalla completa o el mosaico cubren el escritorio. |
+| Aplicaciones | `main.cpp`, `catalog.cpp`, `qml/Main.qml`, `qml/TopBar.qml`, `qml/Drawer.qml`, `qml/Tile.qml`, `qml/ActionMenu.qml` | GIO enumera los archivos `.desktop` visibles. El buscador admite nombres, categorías y alias. Las entradas de Waydroid se agrupan en Android. |
+| Esfera | `qml/Orb.qml`, `qml/Halo.qml`, `qml/Design.qml`, `plasma.cpp`, `assets/orbita/` | Dos pasadas OpenGL dibujan la animación. Quince imágenes estáticas cubren tres formas y cinco luces. El destino es una aplicación del catálogo. Vincular Jarvis abre su acceso local y no presupone una API de voz. |
+| Indicadores | `catalog.cpp`, `qml/Instrument.qml`, `qml/Meter.qml` | Cada cinco segundos se consultan `MemTotal − MemAvailable` y el sistema de archivos raíz. Los indicadores abren Mission Center y Filelight si están instalados. |
+| Bloqueo | `hyprlock.conf`, `hypridle.conf` | Hyprlock usa PAM. Hypridle procesa las señales de bloqueo de la sesión y prepara el bloqueo antes de suspender. El agente de autorización es `hyprpolkitagent`. |
+| Instalación | `instalar.py`, `migracion.py` | Exportación, comprobación de Lua, activación, copias privadas y recuperación. Solo el instalador reconoce el formato anterior durante una migración o su reversión. |
+
+## Dependencias
+
+La referencia de prueba es Linux x86-64 con Hyprland 0.57.2 en modo Lua, Qt 6.12.1, Quickshell 0.3.2 y systemd de usuario.
+
+- **Compilación.** CMake 3.22 o superior, Ninja, C++20, pkg-config, Qt 6.7 o superior con Quick, OpenGL, SVG, Network y Test, LayerShellQt y GIO Unix.
+- **Sesión.** Python 3, Hyprland con `hyprctl`, Quickshell con sus módulos de Wayland, Hyprland, Bluetooth, red, bandeja, notificaciones, MPRIS, PipeWire y UPower. Se usan también `hypridle`, `hyprlock`, `hyprpolkitagent`, `loginctl`, `systemctl`, `busctl`, `gtk-launch`, Kitty y las utilidades XDG.
+- **Controles.** `wpctl`, `playerctl`, `pavucontrol`, NetworkManager con `nmtui`, BlueZ, `kcmshell6` para la gestión avanzada, `notify-send`, `cliphist` y `wl-clipboard`. El brillo se ajusta mediante logind y un dispositivo de `/sys/class/backlight`.
+- **Capturas.** Grim, Slurp, Satty, ImageMagick y wf-recorder. La carpeta de destino se resuelve con `xdg-user-dir`.
+- **Opcionales.** Fira Sans, Noto Serif, Waydroid, Jarvis, Tanatl, Temoa, DVG Software, DVG Pantallas, Mission Center y Filelight. Los nombres de aplicaciones y los iconos se pueden adaptar.
+
+## Compilar y ensayar
+
+Hazlo desde el directorio que contiene este archivo. El ejecutable conserva el nombre `dvg-orbita` para que los accesos existentes sigan funcionando.
+
+```sh
+/usr/bin/cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDVG_TESTS=ON
+/usr/bin/cmake --build build -j 3
+ctest --test-dir build --output-on-failure
+QT_QPA_PLATFORM=offscreen ./build/dvg-orbita --check
+./build/dvg-orbita --preview --size 1366x768
+./build/dvg-orbita --home-preview --size 1600x1000 --fondo "$PWD/fondos/taberna.png"
+```
+
+Las vistas previas de Órbita permiten revisar el cajón y los widgets. La barra, el reloj y el dock los dibuja Quickshell en la sesión completa.
+
+### Generar un perfil independiente
+
+```sh
+python3 -B instalar.py --exportar ./perfil-xiuhcoatl --binario build/dvg-orbita
+```
+
+El destino debe ser nuevo. Quedan tres grupos de archivos dentro del perfil.
+
+| Ruta relativa | Contenido |
+| --- | --- |
+| `.config/hypr/` | Entrada Lua y módulos de Xiuhcóatl |
+| `.config/xiuhcoatl/` | Barra, paneles, recursos compartidos, preferencias iniciales, bloqueo y reposo |
+| `.local/` | Ejecutables en `bin` y fondos en `share/dvg-os/fondos` |
+
+La exportación deja la sesión en curso intacta y no incorpora ubicación, historial, credenciales ni preferencias del equipo que compila. En una cuenta de prueba vacía se pueden colocar las dos carpetas ocultas del perfil en el directorio personal e iniciar Hyprland. Si ya hay un escritorio configurado, compara sus monitores, atajos y arranque antes de integrar los módulos. Activa un solo panel de notificaciones, un solo agente de autorización y un solo responsable del reposo.
+
+### Probar la sesión completa
+
+Con KWin Wayland, dbus-run-session, jq y Kitty instalados, ejecuta la prueba desde tu usuario normal.
+
+```sh
+tests/sesion.sh build/dvg-orbita
+```
+
+La prueba usa un directorio temporal, un bus privado, un monitor virtual y dos arranques de Hyprland. Comprueba el inicio automático, las 91 combinaciones, los 14 paneles, una ventana de prueba, el regreso desde Inicio, las notificaciones y la reversión. El entorno aislado omite los servicios de acceso a cuentas, el agente de autorización y los cambios de hardware. La prueba no autentica al usuario ni suspende el equipo.
+
+## Migrar la instalación DVG 1.x compatible
+
+La acción sin argumentos está pensada para el perfil Lua conocido de DVG OS con Órbita 1.1. Es una activación en caliente. Si detecta un perfil distinto, usa la exportación para revisar los cambios por separado.
+
+```sh
+python3 -B instalar.py --comprobar
+python3 -B instalar.py --binario build/dvg-orbita
+python3 -B instalar.py --estado
+```
+
+La migración conserva las preferencias de Órbita, la opción Siempre activo, No molestar y la visibilidad de la barra. El instalador comprueba los procesos del panel anterior, los atajos, la sintaxis de Lua y la presencia de las capas. Si el cambio falla, recupera el perfil de entrada. Los módulos anteriores pasan al respaldo solo después de validar la sesión nueva.
+
+La orden siguiente vuelve al perfil previo. Conserva instalado el paquete original si quieres poder restaurarlo. La retirada guarda otra copia con las preferencias actuales y se detiene si un archivo administrado tiene cambios locales.
+
+```sh
+python3 -B instalar.py --quitar
+```
+
+### Datos de usuario
+
+- `~/.config/xiuhcoatl/preferencias.json` guarda fondo, reloj, segundos, barra, temperatura y opciones de sesión.
+- `~/.config/dvg-orbita/preferencias.json` se crea al editar Inicio, favoritas, movimiento, forma, luz, tema o destino de la esfera.
+- `~/.local/state/xiuhcoatl/` contiene el inventario, respaldos y registros locales. Evita publicar esta carpeta.
+- Si el perfil anterior tenía una ubicación, la migración guarda solo latitud y longitud redondeadas a un decimal en `~/.config/xiuhcoatl/zona.json`. Mientras la temperatura esté activa se consultan esos dos valores en [Open-Meteo](https://open-meteo.com/en/docs) cada 15 minutos. La opción se puede apagar en Ajustes.
+- El perfil limpio usa reposo automático. A los 150 segundos atenúa la pantalla, a los 300 bloquea, a los 450 apaga la pantalla y a los 600 solicita suspensión. **Siempre activo** pausa las acciones por inactividad, incluido el bloqueo por tiempo. El bloqueo manual sigue disponible.
+
+## Uso diario
+
+Puedes abrir **Inicio** desde cualquier espacio con ventanas. Se elige un espacio libre sin mover las aplicaciones. Al repetir el gesto de Inicio allí, regresas al espacio anterior. La capa de Inicio permanece en la pantalla integrada si existe. La barra, el reloj y el fondo aparecen por monitor.
+
+- **Clic derecho en Inicio** abre los ajustes. **Clic derecho en el reloj** elige el formato.
+- **Clic derecho en una app** la vincula a la esfera, la fija en favoritas o la coloca en Inicio. Si ya hay seis, puedes elegir cuál reemplazar.
+- **Ctrl + coma** abre la personalización de Órbita desde el cajón. **Esc** cierra los paneles.
+- **Super + E** abre Tanatl. **Super + C** muestra el portapapeles y **Super + M** los controles de música.
+- **Super + B** muestra el centro de control. **Super + L** bloquea. **Super + F1** abre la lista completa.
+
+```sh
+xiuhcoatl estado
+xiuhcoatl inicio
+xiuhcoatl apps
+xiuhcoatl personalizar
+xiuhcoatl panel settings
+xiuhcoatl panel windows
+```
+
+## Recursos y reutilización
+
+Los SVG del teléfono están en `art/android/`. El mapa por paquete es `art/waydroid.json`. Edita los trazos de Linux en `tools/glyphs.py`, el marco en `tools/frame.py` y los alias del catálogo en `art/apps.tsv`. El catálogo contiene correspondencias por identificador de aplicación. En tiempo de ejecución se muestran las aplicaciones instaladas que GIO expone.
+
+`python3 -B tools/icons.py` regenera `art/linux/`, `assets/apps.json` y `assets/icons/`. Hace falta `rsvg-convert` para regenerar iconos. Vuelve a compilar el programa después de hacerlo. Las imágenes del dock están en `shell/dock/`. Orbitron y los recursos estáticos de la esfera se distribuyen con sus licencias.
+
+Se pueden reutilizar por separado el catálogo GIO, los widgets de Qt Quick, la esfera y los paneles. En otro equipo conviene revisar el teclado, las salidas de vídeo, las aplicaciones fijadas en `shell/Dock.qml`, los programas DVG de `hypr/keybinds.lua` y las rutas del proveedor de brillo.
+
+## Quickshell y la versión de Qt
+
+Si el paquete de Quickshell avisa de que fue compilado con un Qt distinto, se puede construir una copia local desde la [fuente oficial](https://git.outfoxxed.me/quickshell/quickshell). El script fija la revisión de 0.3.2. Requiere también las cabeceras de compilación de Quickshell, incluidas CLI11, Vulkan, Qt privado, cpptrace y los módulos de Wayland. No instala paquetes del sistema.
+
+```sh
+tools/compilar-quickshell.sh ./build-motor
+tests/sesion.sh build/dvg-orbita build-motor/local/bin/quickshell
+python3 -B instalar.py --binario build/dvg-orbita --motor build-motor/local/bin/quickshell
+```
+
+La última orden activa el motor en el perfil compatible. Se guarda bajo `~/.local/lib/xiuhcoatl/` con la versión de Qt en el nombre. Si Qt se actualiza, Xiuhcóatl selecciona de nuevo el paquete del sistema hasta que exista una compilación correspondiente.
+
+## Referencias
+
+La configuración se apoya en los [atajos de Hyprland](https://wiki.hypr.land/configuring/core/binds/), [Hypridle](https://wiki.hypr.land/hypr-ecosystem/user/hypridle/), [Hyprlock](https://wiki.hypr.land/hypr-ecosystem/user/hyprlock/) y [el servidor de notificaciones de Quickshell](https://quickshell.org/docs/v0.3.0/types/Quickshell.Services.Notifications/NotificationServer/).

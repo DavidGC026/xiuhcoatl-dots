@@ -1,0 +1,129 @@
+# id_sin_desktop	dibujo	pestaña	nombre_corto	alias
+Alacritty	alacritty	4	-	terminal consola shell
+Mailspring	spring	1	-	correo email
+Waydroid	waydroid	4	-	android contenedor
+ai.storyteller.artcraft-launcher	art	2	ArtCraft	suite
+ai.storyteller.craft-anything	spark	2	-	generar
+ai.storyteller.deckcraft	desk	2	-	diapositivas presentaciones
+ai.storyteller.gridcraft	grid	2	-	datos hoja cálculo
+ai.storyteller.pdfcraft	pdf	2	-	pdf
+ai.storyteller.photocraft	photos	3	-	fotos
+ai.storyteller.soundcraft	wave	3	-	sonido música
+ai.storyteller.wordcraft	text	2	-	texto documentos
+android-studio	studio	2	-	ide editor desarrollar
+antigravity-ide	antigravity	2	Antigravity	código ide
+arch-update	update	4	-	actualizar arch
+assistant	book	2	-	ayuda qt
+brave-browser	brave	1	Brave	navegador web
+btop	top	4	btop	monitor rendimiento memoria procesos
+btrfs-assistant	disk	4	-	disco instantáneas
+cachyos-hello	cachy	4	-	inicio bienvenida
+cachyos-pi	packages	4	Paquetes·CachyOS	paquetes instalar
+caja-browser	folder	4	Caja	archivos carpetas
+chatgpt	chatgpt	2	ChatGPT	openai ia asistente
+cmake-gui	cmake	2	CMake	compilar
+code-oss	oss	2	-	vscode código editor ide
+com.alientechsoftware.notecraft	editor	2	-	notas
+com.anthropic.Claude	claude	2	Claude	anthropic asistente ia
+com.dvg.browser	temoa	1	Temoa	navegador dvg web
+com.dvguzman.tanatl	tanatl	4	Tanatl	archivos carpetas explorador dvg
+com.nextcloud.desktopclient.nextcloud	nextcloud	1	Nextcloud	nube sincronizar
+com.rtosta.zapzap	whatsapp	1	ZapZap	whatsapp mensajes
+com.rtosta.zapzap.nogpu	zap	1	ZapZap_sin_GPU	whatsapp mensajes
+com.shellyorg.shelly	shell	4	-	software paquetes
+cups	printer	4	Impresoras	cups imprimir
+designer	dev	2	Qt_Designer	interfaz widgets
+dev.lizardbyte.app.Sunshine	sun	3	Sunshine	remoto streaming
+dvg-software	tools	4	DVG_Tools	herramientas tienda software
+dvg-whatrust	sms	1	whatRust	whatsapp mensajes
+firefox	firefox	1	Firefox	navegador web mozilla
+google-chrome	chrome	1	Chrome	navegador web google
+horizon-launcher	horizon	3	Horizon
+hp-uiscan	scan	4	HP_Scan	escáner impresora
+hplip	printer	4	HP_Manager	imprimir impresora
+iloader	sharephone	4	iLoader	ios iphone
+io.github.billsecond.mailcraft	mail	1	-	correo
+io.missioncenter.MissionCenter	monitor	4	Mission_Center	monitor cpu memoria procesos
+kdesystemsettings	kde	4	Ajustes_KDE	configuración preferencias
+kitty	kitty	4	kitty	terminal consola shell
+limine-snapper-restore	restore	4	Limine_Restore	restablecer instantáneas
+linguist	translate	2	Qt_Linguist	traducción
+localsend	localsend	1	LocalSend	enviar compartir
+lstopo	net	4	lstopo	procesador cpu topología
+micro	pen	2	Micro	texto editor
+mpv	player	3	mpv	reproductor video música
+nemo	files	4	Nemo	archivos carpetas explorador
+nvtop	gpu	4	nvtop	nvidia gpu monitor
+onlyoffice-desktopeditors	office	2	ONLYOFFICE	ofimática excel word presentaciones
+org.cachyos.KernelManager	cpu	4	Kernel_Manager	sistema núcleo kernel
+org.cachyos.scx-manager	dial	4	SchedExt	cpu scheduler
+org.gnome.Boxes	boxes	4	Cajas	máquinas virtuales
+org.gnome.Evolution	mails	1	Evolution	correo calendario
+org.gnome.Meld	meld	2	Meld	comparar diferencias
+org.gnome.Nautilus	nautilus	4	Nautilus	archivos carpetas explorador
+org.gnome.NetworkDisplays	cast	3	Pantallas_de_red	enviar pantalla transmitir
+org.gnome.Sudoku	sudoku	3	Sudoku	juego
+org.gnome.TwentyFortyEight	2048	3	2048	juego
+org.kde.ark	archive	4	Ark	archivo comprimir zip
+org.kde.dolphin	dolphin	4	Dolphin	archivos carpetas explorador
+org.kde.filelight	partition	4	Filelight	disco espacio
+org.kde.gwenview	pictures	3	Gwenview	fotos imágenes visor
+org.kde.haruna	video	3	Haruna	video reproductor
+org.kde.kamoso	camera	3	Kamoso	webcam cámara
+org.kde.kate	kate	2	Kate	texto editor
+org.kde.kcalc	calculator	2	KCalc	calculadora
+org.kde.kdeconnect.app	kdeconnect	1	KDE_Connect	teléfono móvil compartir
+org.kde.kdeconnect.nonplasma	connector	1	KDE_Indicador	teléfono móvil compartir
+org.kde.kdeconnect.sms	messages	1	KDE_SMS	teléfono móvil mensajes
+org.kde.konsole	terminal	4	Konsole	terminal consola shell
+org.kde.kwalletmanager	lock	4	KWallet	contraseñas
+org.kde.kwrite	text	2	KWrite	editor texto
+org.kde.partitionmanager	disks	4	Particiones	disco formatear
+org.kde.plasma-systemmonitor	top	4	Monitor_KDE	sistema memoria procesos
+org.kde.spectacle	capture	3	Spectacle	captura pantalla
+org.pulseaudio.pavucontrol	volume	4	Volumen	sonido audio pavucontrol
+org.servo.Servo	servo	1	Servo	navegador web
+org.telegram.desktop	telegram	1	Telegram	chat mensajes
+qdbusviewer	net	2	Qt_D-Bus	bus
+qt6ct	settings	4	Ajustes_Qt_6	apariencia configuración
+qv4l2	camera	3	Qt_V4L2	cámara video
+qvidcap	capture	3	Qt_Captura	cámara video
+scrcpy-console	mirrorcli	4	scrcpy_consola	teléfono android
+scrcpy	mirror	4	scrcpy	teléfono android espejo
+ski	games	3	Ski	juego
+subsonic-player-previa	guitar	3	Subsonic_Previa	música reproductor previa
+subsonic-player	music	3	-	disaylix música reproductor
+system-config-printer	printer	4	Config._impresión	impresora
+vim	vim	2	Vim	texto editor
+virtualbox	virtual	4	VirtualBox	máquinas virtuales
+vkcube	cube	3	Vulkan_Cube	gráficos
+vkcubepp	vulkan	3	Vulkan_Cube_PP	gráficos
+winboat	boat	4	WinBoat	windows
+zapfast	zap	1	ZapFast	whatsapp mensajes
+zen	zen	1	Zen_Browser	navegador web
+# Alternativas que también puede registrar el escritorio
+org.mozilla.firefox	firefox	1	Firefox	navegador
+com.brave.Browser	brave	1	Brave	navegador
+com.google.Chrome	chrome	1	Chrome	navegador
+com.visualstudio.code	oss	2	VS_Code	vscode editor
+code	oss	2	VS_Code	vscode editor
+org.kde.konsole-profile	terminal	4	Konsole	terminal
+org.gnome.Terminal	terminal	4	Terminal	consola
+org.gnome.Calculator	calculator	2	Calculadora	kcalc
+org.gnome.Settings	settings	4	Ajustes	configuración
+org.gnome.TextEditor	text	2	-	editor
+org.gnome.Snapshot	camera	3	Cámara	webcam
+org.gnome.Loupe	pictures	3	-	fotos
+org.kde.systemsettings	kde	4	Ajustes_KDE	preferencias
+org.gnome.Calendar	calendar	2	Calendario	agenda
+org.gnome.Software	packages	4	Software	tienda
+org.kde.discover	packages	4	Discover	software
+org.kde.okular	pdf	2	Okular	pdf
+org.videolan.VLC	player	3	VLC	video
+vlc	player	3	VLC	video
+org.localsend.localsend_app	localsend	1	LocalSend	enviar
+org.kde.kdeconnect	kdeconnect	1	KDE_Connect	conectar
+com.dvguzman.jarvis	jarvis	2	Jarvis	asistente
+jarvis	jarvis	2	Jarvis	asistente
+com.dvguzman.disaylix	music	3	DISAYLIX	música
+disaylix	music	3	DISAYLIX	música
