@@ -6,19 +6,51 @@
 
 <p align="center"><strong>El escritorio de DVG OS para Hyprland</strong></p>
 
-**Xiuhcóatl 2.0 dejó de usar Serpantinum.** Al iniciar Hyprland aparecen la barra, el reloj, el dock y el escritorio Órbita. Las aplicaciones se abren desde la barra o desde el botón dorado del dock. Ambos accesos funcionan con el ratón, incluso en una sesión VNC.
+**Xiuhcóatl 2.0.1** reúne la barra, el reloj, el dock y el escritorio Órbita. El nuevo selector permite capturar imágenes y grabar videos con el teclado o el ratón, incluso por VNC.
 
 ![Inicio de Xiuhcóatl con la taberna DVG, la esfera carmín, seis aplicaciones y los indicadores de memoria y almacenamiento](escritorio/docs/Inicio.png)
+
+## Capturas y grabaciones
+
+En el escritorio 2.0.1, pulsa **Impr Pant** o abre la cámara del centro de control. Alterna entre **Captura** (C) y **Grabación** (G) sin perder el encuadre. El marco dorado indica una foto y el carmín indica video.
+
+![Selector DVG con los controles de Captura, Grabación, edición y audio](escritorio/docs/Selector-DVG.png)
+
+| Recorte · R | Pantalla completa · P | Ventana · V |
+| :---: | :---: | :---: |
+| [![Un marco dorado delimita la esfera de Órbita y muestra sus medidas](escritorio/docs/Recorte.jpg)](escritorio/docs/Recorte.jpg) | [![El borde carmín rodea el monitor y se muestran las tres opciones de audio](escritorio/docs/Pantalla.jpg)](escritorio/docs/Pantalla.jpg) | [![La ventana del cajón de aplicaciones queda seleccionada sobre el escritorio atenuado](escritorio/docs/Ventana.jpg)](escritorio/docs/Ventana.jpg) |
+| Arrastra para marcar una zona. Ajusta los bordes o mueve el centro. | Lleva el puntero al monitor que quieres capturar. | Elige una aplicación con un clic o con **Tab**. El video la sigue si la mueves. |
+
+Pulsa una imagen para ampliarla. Puedes comparar el [recorte de la esfera en PNG](escritorio/docs/Orbita.png) con [cuatro segundos de video en MP4](escritorio/docs/Orbita.mp4), ambos de 362 × 362 píxeles.
+
+**Espacio** mueve la barra arriba o abajo. **Intro** confirma y **Esc** cancela.
+
+- **Captura** guarda un PNG y lo copia al portapapeles. Activa **Editar** para abrirlo en Satty antes de guardar.
+- **Grabación** empieza sin audio. Puedes elegir **Sistema** o **Micrófono** antes de grabar. Para guardar el MP4, pulsa el cuadrado rojo de la barra superior o **Super + Alt + R**.
+
+[Ver todos los atajos y las carpetas de destino](escritorio/LEEME.md#capturas-y-grabaciones).
+
+## Probar las capturas en DVG OS
+
+Puedes instalar el paquete opcional junto con `xiuhcoatl` 1.1.2. En un sistema actualizado, ejecuta esta orden.
+
+```sh
+sudo pacman -S --needed xiuhcoatl-v2
+```
+
+En Hyprland, abre **Capturas DVG** desde el menú de aplicaciones o ejecuta `xiuhcoatl-v2 --captura`. Para detener la grabación, vuelve a abrir la aplicación. La instalación conserva tus atajos y el escritorio activo.
+
+Para ver Órbita en una ventana, ejecuta `xiuhcoatl-v2 --vista-previa`. Consulta la [guía del paquete](escritorio/LEEME.md#paquete-opcional-en-dvg-os) antes de activar el escritorio completo o volver al perfil anterior.
 
 ## ¿Qué significa Xiuhcóatl?
 
 **Xiuhcóatl** viene del náhuatl y significa **«serpiente de fuego»**. En la tradición mexica es el arma de Huitzilopochtli, como explica [Noticonquista, de la UNAM](https://www.noticonquista.unam.mx/participante/724/724). En el escritorio, el nombre se refleja en el fuego de la taberna, el movimiento de la esfera y los tonos carmín y oro.
 
-## Qué cambió en 2.0
+## Un escritorio independiente desde 2.0
 
-La serie 1.x nació como una adaptación de [Serpantinum](https://github.com/ilyamiro/serpantinum). Desde 2.0, Xiuhcóatl tiene sus propios archivos de configuración de Hyprland, paneles, controles de sesión e Inicio. El escritorio funciona sin instalar ni ejecutar Serpantinum. El asistente de migración reconoce el perfil anterior para conservar algunas preferencias y poder restaurarlo.
+La serie 1.x nació como una adaptación de [Serpantinum](https://github.com/ilyamiro/serpantinum). En la versión 2.0, Xiuhcóatl dejó de usar Serpantinum. Ahora incluye sus propios archivos de configuración de Hyprland, paneles, controles de sesión e Inicio. El asistente de migración reconoce el perfil anterior para conservar algunas preferencias y poder restaurarlo.
 
-**Código actual** · La carpeta [`escritorio/`](escritorio/) contiene la versión 2.0 completa. La rama `xiuhcoatl-v2` ofrece los mismos archivos directamente en la raíz. En `main` se conservan las rutas de la serie 1.x para quienes aún mantienen el paquete 1.1.2 de DVG OS. Las [instrucciones de 1.x](README-1.x.md) corresponden a esa versión.
+**Código actual** · La carpeta [`escritorio/`](escritorio/) contiene la versión 2.0.1 completa. La rama `xiuhcoatl-v2` ofrece los mismos archivos directamente en la raíz. En `main` se conservan las rutas de la serie 1.x para quienes aún mantienen el paquete 1.1.2 de DVG OS. Las [instrucciones de 1.x](README-1.x.md) corresponden a esa versión.
 
 Hyprland sigue gestionando las ventanas. Quickshell dibuja la barra y los paneles. Órbita, escrito en C++ y Qt Quick, muestra el cajón de aplicaciones y se mantiene detrás de las ventanas. Cuando las ventanas cubren Inicio, la animación de la esfera se pausa.
 
@@ -31,6 +63,7 @@ Hyprland sigue gestionando las ventanas. Quickshell dibuja la barra y los panele
 | Abrir los ajustes | Clic derecho en **Inicio** | **Super + H** |
 | Controlar el brillo, el audio y las conexiones | Pulsa los deslizadores de la barra | **Super + B** |
 | Abrir el calendario | Pulsa la hora | **Super + S** |
+| Hacer una captura o iniciar una grabación | Abre la cámara del centro de control | **Impr Pant** |
 | Ver todos los atajos | En el centro de control, pulsa el teclado | **Super + F1** |
 
 ![Cajón de aplicaciones con búsqueda, categorías de Linux y Android y una fila de favoritas](escritorio/docs/Aplicaciones.png)
@@ -39,7 +72,7 @@ Con clic derecho en una aplicación puedes colocarla en Inicio, fijarla entre la
 
 ## Prueba la versión independiente
 
-Si estás en `main`, entra primero en `escritorio/`. Si estás en la rama `xiuhcoatl-v2`, usa la raíz. Estos comandos compilan Órbita y abren una vista previa en una ventana. Necesitas CMake, Ninja, un compilador C++20, Qt 6, LayerShellQt y GIO.
+Si estás en `main`, entra primero en `escritorio/`. Si estás en la rama `xiuhcoatl-v2`, usa la raíz. Estos comandos compilan Órbita y abren una vista previa en una ventana. Necesitas CMake, Ninja, compiladores de C y C++20, Qt 6, LayerShellQt, GIO, Python 3 y los componentes de Wayland indicados en la [guía técnica](escritorio/LEEME.md#dependencias).
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDVG_TESTS=ON
