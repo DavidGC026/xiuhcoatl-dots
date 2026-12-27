@@ -117,6 +117,9 @@ for page in system settings clocks calendar wallpaper volume network bluetooth m
     hyprctl layers -j | jq -e '[..|objects|select(.namespace=="xiuhcoatl-panel")]|length==1' >/dev/null
 done
 xiuhcoatl panel power
+if [[ -f "$src/tests/music-session.py" ]] && python3 -B -c 'import dbus, gi' 2>/dev/null; then
+    python3 -B "$src/tests/music-session.py"
+fi
 # Exercise the actual overlay on this session's private display, including a
 # second invocation to close it without publishing anything to the clipboard.
 xiuhcoatl screenshot >selector.log 2>&1 &

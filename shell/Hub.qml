@@ -8,7 +8,6 @@ import Quickshell.Networking
 import Quickshell.Services.Notifications
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
-import Quickshell.Services.Mpris
 
 Singleton {
     id: hub
@@ -143,8 +142,10 @@ Singleton {
     readonly property bool wifi: connected instanceof WifiNetwork
     readonly property bool ethernet: online && !wifi
     readonly property string networkName: connected?.name || (online ? "Red cableada" : "Sin conexión")
-    readonly property var players: Mpris.players.values
-    readonly property var player: players.find(p=>p.isPlaying) || players[0] || null
+    MusicBridge { id:musicBridge; controller:hub }
+    readonly property var music:musicBridge
+    readonly property var players:musicBridge.players
+    readonly property var player:musicBridge.player
     readonly property var notices: server.trackedNotifications.values
     property var popup: null
     property bool hasWeather:false
@@ -207,6 +208,8 @@ Singleton {
             property bool privacy:true
             property bool orbSignals:true
             property bool orbRest:true
+            property bool orbMusic:true
+            property bool musicPulse:true
             property bool batteryAlerts:true
             onBatteryAlertsChanged:warning.restart()
             property bool autoUpdates:true

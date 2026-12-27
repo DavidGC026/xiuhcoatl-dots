@@ -103,6 +103,17 @@ Column {
         glyph:"disk";toggle:true;active:Hub.options.flipMeters;onClicked:Hub.options.flipMeters=!active
     }
     LineItem {
+        title:"Música en Órbita";glyph:"music";toggle:true;active:Hub.options.orbMusic
+        detail:active?"Portada, progreso y controles en la esfera":"Mostrar la esfera habitual"
+        onClicked:Hub.options.orbMusic=!active
+    }
+    LineItem {
+        visible:Hub.options.orbMusic
+        title:"Pulso musical";glyph:"voice";toggle:true;active:Hub.options.musicPulse
+        detail:active?"Reaccionar al nivel de la salida de audio":"Solo movimiento del disco"
+        onClicked:Hub.options.musicPulse=!active
+    }
+    LineItem {
         title:"Estados de Órbita";detail:"Jarvis, grabación y transferencias de Tanatl"
         glyph:"orb";toggle:true;active:Hub.options.orbSignals;onClicked:Hub.options.orbSignals=!active
     }
@@ -119,6 +130,7 @@ Column {
             const p=Hub.options
             p.theme=0;p.opacity=97;p.dockSize=100;p.clockCorner="right"
             p.swapWidgets=false;p.flipMeters=false;p.orbSignals=true;p.orbRest=true
+            p.orbMusic=true;p.musicPulse=true
         }
     }
 }

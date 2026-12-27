@@ -201,9 +201,9 @@ PanelWindow {
             ItemButton {
                 visible:!!Hub.player && bar.normal
                 glyph:"music"; active:!!Hub.player?.isPlaying
-                tip:Hub.player?.trackTitle || "Música"
+                tip:Hub.music.privacy?"Música":Hub.player?.trackTitle || "Música"
                 onClicked:bar.show("music")
-                onAlternate:Hub.player?.togglePlaying()
+                onAlternate:if(Hub.player?.canTogglePlaying)Hub.player.togglePlaying()
             }
             Row {
                 id:tray

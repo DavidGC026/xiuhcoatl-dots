@@ -51,8 +51,8 @@ Column {
         }
     }
     LineItem {
-        title:Hub.player?(Hub.player.trackTitle || Hub.player.identity):"Música"
-        detail:Hub.player?.trackArtist || (Hub.player?.isPlaying?"En reproducción":"Controles multimedia")
+        title:Hub.player && !Hub.music.privacy?(Hub.player.trackTitle || Hub.player.identity):"Música"
+        detail:(!Hub.music.privacy && Hub.player?.trackArtist) || (Hub.player?.isPlaying?"En reproducción":"Controles multimedia")
         glyph:"music"; onClicked:Hub.sub("music")
     }
     Row {

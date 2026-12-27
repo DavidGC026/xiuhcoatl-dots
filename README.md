@@ -44,6 +44,18 @@ Pulsa una imagen para ampliarla. Puedes comparar el [recorte de la esfera en PNG
 
 Las señales de Jarvis dependen de los avisos de dictado que Waydroid entregue al escritorio. La señal verde requiere que la aplicación comunique el fin de la transferencia. El conector para las copias internas de Tanatl se prueba por separado. Puedes apagar los estados o reducir el movimiento con poca batería en **Ajustes → Apariencia**.
 
+### Música en Órbita
+
+La rama local `feat/musica-orbita` convierte la esfera de Inicio en un reproductor mientras hay una pista en curso o en pausa. La portada queda fija y las barras alrededor del disco responden a la salida de audio. Si el reproductor no ofrece una imagen local compatible, la esfera de DVG ocupa el centro.
+
+[![Reproductor azul con portada, barras iluminadas, título, artista y controles](docs/Musica-en-Orbita.png)](docs/Musica-en-Orbita.mp4)
+
+[Ver la demo silenciosa de 13 segundos](docs/Musica-en-Orbita.mp4) · [Consultar los controles y la privacidad](LEEME.md#reproducción-en-la-esfera)
+
+- Abre Inicio con **Alt + F1**. Haz clic en el centro para pausar o continuar. Arrastra el aro exterior o la barra para cambiar de posición.
+- Pulsa la nota musical o **Super + M** para elegir el reproductor y ver sus controles. El botón de ondas abre la aplicación vinculada a Órbita.
+- En **Ajustes → Apariencia** puedes desactivar **Pulso musical** o volver a la esfera habitual con **Música en Órbita**.
+
 ## Centro de control
 
 | Energía | Pantallas |

@@ -26,7 +26,7 @@ Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles de
 
 La referencia de prueba es Linux x86-64 con Hyprland 0.57.2 en modo Lua, Qt 6.12.1, Quickshell 0.3.2 y systemd de usuario.
 
-- Se compila con CMake 3.22 o superior, Ninja, C, C++20, pkg-config, Qt 6.7 o superior con Quick, OpenGL, SVG, Network y Test, LayerShellQt y GIO Unix. Se necesitan `wayland-client`, `wayland-scanner` y los XML de `wayland-protocols` para `ext-foreign-toplevel-list-v1`, `ext-image-capture-source-v1` y `ext-image-copy-capture-v1`.
+- Se compila con CMake 3.22 o superior, Ninja, C, C++20, pkg-config, Qt 6.7 o superior con Quick, OpenGL, SVG, Network, Concurrent y Test, LayerShellQt y GIO Unix. Se necesitan `wayland-client`, `wayland-scanner` y los XML de `wayland-protocols` para `ext-foreign-toplevel-list-v1`, `ext-image-capture-source-v1` y `ext-image-copy-capture-v1`.
 - **Sesión.** Python 3, Hyprland con `hyprctl`, Quickshell con sus módulos de Wayland, Hyprland, Bluetooth, red, bandeja, notificaciones, MPRIS, PipeWire y UPower. Se usan también `hypridle`, `hyprlock`, `hyprpolkitagent`, `loginctl`, `systemctl`, `busctl`, `gtk-launch`, Kitty y las utilidades XDG.
 - **Controles.** `wpctl`, `playerctl`, `pavucontrol`, NetworkManager con `nmtui`, BlueZ, `kcmshell6` para la gestión avanzada, `notify-send`, `cliphist` y `wl-clipboard`. El brillo se ajusta mediante logind y un dispositivo de `/sys/class/backlight`.
 - Para capturar se usan Grim con soporte de `-T`, Satty, wf-recorder, FFmpeg con libx264, AAC y PulseAudio, `pactl` y las utilidades de wl-clipboard. El cuentagotas usa Slurp e ImageMagick.
@@ -110,7 +110,19 @@ xiuhcoatl panel history
 - **Pantallas** permite ensayar resolución, frecuencia, escala, posición y duplicación. Al aplicar se inicia una cuenta de 20 segundos. El proceso de vigilancia puede restaurar la configuración aunque cierres el panel. Al confirmar, el perfil se guarda para ese conjunto de pantallas. Termina la grabación antes de cambiar su disposición.
 - **Apariencia** ajusta paleta, opacidad, tamaño del dock, posición del reloj y orden de los indicadores. El reposo reduce el movimiento al 18 % o menos sin cargador. Los estados de Órbita y el reposo se pueden desactivar por separado.
 - **Actualizaciones** consulta el informe de DVG Software. Con la comprobación automática activa se consulta al iniciar con conexión y cada seis horas. Se reutilizan resultados recientes. La consulta no instala paquetes. **Novedades DVG** permite revisar los cambios por paquete.
-- **Música** muestra los controles que el reproductor publique mediante MPRIS. Si Waydroid publica el acceso de DISAYLIX o Subsonic Player, también puedes abrirlo aquí.
+- **Música** muestra los controles que publica el reproductor mediante MPRIS. Puedes abrir las aplicaciones instaladas de Subsonic Player o DISAYLIX desde el panel.
+
+### Reproducción en la esfera
+
+En la rama local `feat/musica-orbita`, pulsa **Alt + F1** para ver Inicio. Si hay una pista, haz clic en la portada o en el botón central para pausar y continuar. Las flechas cambian de pista. Para saltar a un momento, arrastra la barra o el aro. El aro empieza arriba y avanza en el sentido de las agujas del reloj. Las emisoras sin duración conservan los controles disponibles y ocultan la barra.
+
+Pulsa la nota, haz clic derecho en el disco o usa **Super + M** para acceder al panel. El modo automático da preferencia a las sesiones que están reproduciendo. Si hay varias, puedes fijar una hasta que la cierres o vuelvas a **Elegir automáticamente**. La selección se comparte con la barra y el centro de control. El volumen de este panel corresponde al reproductor. Las opciones de volumen, repetición, orden aleatorio y avance dependen de la aplicación.
+
+En **Ajustes → Apariencia**, **Música en Órbita** activa el widget y **Pulso musical** permite que las barras sigan el nivel de la salida predeterminada de PipeWire. Esa salida puede mezclar varias aplicaciones. El medidor usa valores de nivel, sin abrir el micrófono ni guardar audio. Al desactivar el pulso se conserva la animación del disco. Para detener también el giro, desactiva el movimiento en **Personalizar Órbita**. Al pausar, cubrir Inicio o activar el reposo por batería, se detienen el medidor y el giro.
+
+El botón de ondas conserva el acceso a Jarvis o a la aplicación vinculada. Cuando están activos los estados de Órbita, Jarvis, las transferencias y las grabaciones tienen prioridad. La privacidad de grabación oculta la información de la pista incluso si desactivas los estados.
+
+`shell/MusicBridge.qml` comunica el estado y los controles con `music.cpp` por un socket privado de la sesión. `qml/MusicOrbit.qml` dibuja los controles de Inicio. El disco acepta portadas locales PNG, JPEG, WebP o BMP de hasta 16 MiB y 20 megapíxeles. La carga se hace en segundo plano. Las URL remotas quedan fuera y la información de las pistas no se escribe en las preferencias.
 
 ### Integraciones de Órbita
 
@@ -167,6 +179,8 @@ tests/sesion.sh build/dvg-orbita
 Si dispones de la configuración original de 1.1.2, puedes comprobar también la transición de todos sus módulos y la restitución de sus atajos con `tests/sesion.sh build/dvg-orbita "" /etc/skel/.config/hypr`. La prueba valida la copia dentro del directorio temporal y sustituye el arranque del panel anterior por una orden vacía.
 
 La prueba usa un directorio temporal, un bus privado, un monitor virtual y dos arranques de Hyprland. Comprueba el inicio automático, las 91 combinaciones, los 21 paneles, la apertura y cancelación del selector, la pausa y reanudación de un video, su guardado con **Impr Pant** y la miniatura del historial, una ventana de prueba, el regreso desde Inicio, las notificaciones y la reversión. El entorno aislado omite los servicios de acceso a cuentas, el agente de autorización y los cambios de hardware. La prueba no autentica al usuario ni suspende el equipo.
+
+Al ejecutar la prueba desde el código fuente con `python-dbus` y `python-gobject`, también se crean dos sesiones MPRIS de prueba en el bus privado. Ambas son silenciosas. Se comprueban la selección automática, la portada, la pausa, los cambios de pista, la posición y el regreso tras una señal de Jarvis. La demostración usa nombres ficticios, un fondo de DVG como portada y una señal de prueba en una salida virtual.
 
 ## Migrar la instalación DVG 1.x compatible
 

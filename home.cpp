@@ -2,6 +2,7 @@
 #include "home.h"
 #include "catalog.h"
 #include "plasma.h"
+#include "music.h"
 #include <LayerShellQt/Window>
 #include <QCommandLineParser>
 #include <QDir>
@@ -83,6 +84,8 @@ int runDesktop(QGuiApplication& app, const QCommandLineParser& p, bool gpu) {
     QQuickWindow::setDefaultAlphaBuffer(true);
     QFontDatabase::addApplicationFont(":/assets/dvg_orbitron.ttf");
     qmlRegisterType<Plasma>("Dvg.Orbita", 1, 0, "Plasma");
+    qmlRegisterType<MusicLink>("Dvg.Orbita", 1, 0, "MusicLink");
+    qmlRegisterType<MusicDial>("Dvg.Orbita", 1, 0, "MusicDial");
     Catalog catalog(preview, gpu);
     QQuickView view;
     DesktopActions home(&view, preview);
