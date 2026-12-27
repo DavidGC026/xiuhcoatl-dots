@@ -31,6 +31,30 @@ La referencia de prueba es Linux x86-64 con Hyprland 0.57.2 en modo Lua, Qt 6.12
 - Para capturar se usan Grim con soporte de `-T`, Satty, wf-recorder, FFmpeg con libx264, AAC y PulseAudio, `pactl` y las utilidades de wl-clipboard. El cuentagotas usa Slurp e ImageMagick.
 - **Opcionales.** Fira Sans, Noto Serif, Waydroid, Jarvis, Tanatl, Temoa, DVG Software, DVG Pantallas, Mission Center y Filelight. Los nombres de aplicaciones y los iconos se pueden adaptar.
 
+## Paquete opcional en DVG OS
+
+El paquete `xiuhcoatl-v2` puede convivir con `xiuhcoatl` 1.1.2. No reemplaza el panel, el comando `xiuhcoatl` ni los archivos de tu cuenta al instalarse. En DVG OS actualizado, instala el paquete con pacman. Después ejecuta los comandos de escritorio con tu usuario.
+
+```sh
+sudo pacman -S --needed xiuhcoatl-v2
+xiuhcoatl-v2 --captura
+```
+
+**Para usar solo las capturas**, abre **Capturas DVG** desde el menú de aplicaciones de Hyprland. Ábrelo otra vez para detener el video o ejecuta `xiuhcoatl-v2 --detener`. Impr Pant conserva la función del escritorio que tengas activo.
+
+| Comando | Acción |
+| --- | --- |
+| `xiuhcoatl-v2 --vista-previa` | Muestra Órbita en una ventana de prueba. |
+| `xiuhcoatl-v2 --comprobar` | Revisa las dependencias y la configuración Lua. |
+| `xiuhcoatl-v2 --exportar ./mi-perfil` | Prepara los archivos en una carpeta nueva sin recargar la sesión. |
+| `xiuhcoatl-v2 --activar` | Respalda un perfil compatible y activa o actualiza el escritorio completo para esa cuenta. |
+| `xiuhcoatl-v2 --estado` | Verifica el perfil activado y los servicios de la sesión. |
+| `xiuhcoatl-v2 --quitar` | Recupera la configuración de antes de la primera activación. |
+
+**Antes de activar el escritorio completo**, guarda el trabajo abierto y mantén instalado el paquete original si vas a volver a 1.x. En el perfil de fábrica 1.1.2, los paneles de vista general, equipos, modos y respaldo y sus atajos **Super + Tab**, **Super + Mayús + E/P/S** pertenecen al escritorio anterior. Se recuperan al restaurarlo. Si personalizaste los módulos Lua del perfil de fábrica, utiliza la exportación para comparar los cambios. Para usar solo el selector, basta con instalar el paquete.
+
+La activación copia los archivos a la cuenta. Al actualizar el paquete con pacman, ejecuta `xiuhcoatl-v2 --activar` si quieres actualizar también ese perfil. Si activaste el escritorio y quieres volver al anterior, ejecuta `xiuhcoatl-v2 --quitar` dentro de Hyprland antes de desinstalar `xiuhcoatl-v2`. Quitar el paquete por sí solo conserva los datos de usuario.
+
 ## Capturas y grabaciones
 
 Abre el selector con **Impr Pant** o con la cámara del centro de control. El botón de grabación del mismo panel entra en video. Al hacer una foto se congela el monitor en memoria. Al cambiar a video se ve la acción en directo. El botón **Grabar** inicia la grabación después de que desaparezca el selector.
@@ -96,11 +120,13 @@ Con KWin Wayland, dbus-run-session, jq y Kitty instalados, ejecuta la prueba des
 tests/sesion.sh build/dvg-orbita
 ```
 
+Si dispones de la configuración original de 1.1.2, puedes comprobar también la transición de todos sus módulos y la restitución de sus atajos con `tests/sesion.sh build/dvg-orbita "" /etc/skel/.config/hypr`. La prueba valida la copia dentro del directorio temporal y sustituye el arranque del panel anterior por una orden vacía.
+
 La prueba usa un directorio temporal, un bus privado, un monitor virtual y dos arranques de Hyprland. Comprueba el inicio automático, las 91 combinaciones, los 14 paneles, la apertura y cancelación del selector, una ventana de prueba, el regreso desde Inicio, las notificaciones y la reversión. El entorno aislado omite los servicios de acceso a cuentas, el agente de autorización y los cambios de hardware. La prueba no autentica al usuario ni suspende el equipo.
 
 ## Migrar la instalación DVG 1.x compatible
 
-La acción sin argumentos está pensada para el perfil Lua conocido de DVG OS con Órbita 1.1. Es una activación en caliente. Si detecta un perfil distinto, usa la exportación para revisar los cambios por separado.
+La acción sin argumentos reconoce el perfil Lua estándar de DVG OS 1.1.2 y el perfil con Órbita 1.1. Es una activación en caliente. Si detecta un perfil distinto, usa la exportación para revisar los cambios por separado.
 
 ```sh
 python3 -B instalar.py --comprobar
