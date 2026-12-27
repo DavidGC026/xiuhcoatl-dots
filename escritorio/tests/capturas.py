@@ -92,9 +92,30 @@ class CaptureTests(unittest.TestCase):
             spawn.assert_not_called()
 
     def test_invalid_image_never_reaches_the_clipboard(self):
-        with patch.object(app, "run") as call, self.assertRaises(app.CaptureProblem):
+        with patch.object(app, "copy_to_clipboard") as call, self.assertRaises(app.CaptureProblem):
             app.picture(b"")
         call.assert_not_called()
+
+    def test_clipboard_does_not_wait_for_future_pastes(self):
+        data = b"\x89PNG\r\n\x1a\nexample"
+        with tempfile.TemporaryDirectory() as temp, patch.object(app, "notify") as notify, \
+             patch.object(app, "folder", return_value=Path(temp) / "photo"), \
+             patch.object(app.sp, "run") as copy:
+            app.picture(data)
+            copy.assert_called_once_with(["wl-copy", "--type", "image/png"], input=data,
+                                         stdout=app.sp.DEVNULL, stderr=app.sp.DEVNULL,
+                                         check=True, timeout=7)
+            notify.assert_called_once_with("Captura copiada", "photo.png")
+            self.assertEqual((Path(temp) / "photo.png").read_bytes(), data)
+
+    def test_clipboard_error_keeps_the_file_and_reports_it(self):
+        data = b"\x89PNG\r\n\x1a\nexample"
+        with tempfile.TemporaryDirectory() as temp, patch.object(app, "notify") as notify, \
+             patch.object(app, "folder", return_value=Path(temp) / "photo"), \
+             patch.object(app, "copy_to_clipboard", side_effect=app.sp.CalledProcessError(1, "wl-copy")):
+            app.picture(data)
+            self.assertEqual(notify.call_args.args[0], "Captura guardada")
+            self.assertEqual((Path(temp) / "photo.png").read_bytes(), data)
 
 
 if __name__ == "__main__":

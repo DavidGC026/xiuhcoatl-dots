@@ -386,6 +386,15 @@ class CaptureProblem(RuntimeError):
     """Short, safe explanation to display without printing application titles."""
 
 
+def copy_to_clipboard(data, *, mime=None, timeout=7):
+    # wl-copy forks to serve future paste requests. Its child can keep both
+    # output pipes open for the lifetime of the selection.
+    args = ["wl-copy"]
+    if mime:
+        args += ["--type", mime]
+    sp.run(args, input=data, stdout=sp.DEVNULL, stderr=sp.DEVNULL, check=True, timeout=timeout)
+
+
 def picture(data, edit=False):
     if not data.startswith(b"\x89PNG\r\n\x1a\n"):
         raise CaptureProblem("La pantalla no devolvió una imagen.")
@@ -396,7 +405,7 @@ def picture(data, edit=False):
     with path.open("xb") as handle:
         handle.write(data)
     try:
-        run(["wl-copy", "--type", "image/png"], input=data)
+        copy_to_clipboard(data, mime="image/png")
     except (OSError, sp.SubprocessError):
         notify("Captura guardada", path.name + " · No se pudo copiar al portapapeles.")
         return
@@ -518,7 +527,7 @@ def picker():
     value = out("magick", "ppm:-", "-depth", "8", "-format", "%[hex:p{0,0}]", "info:", input=ppm)
     if re.fullmatch("[0-9a-fA-F]{6,8}", value):
         value = "#" + value[:6].upper()
-        run(["wl-copy"], input=value.encode())
+        copy_to_clipboard(value.encode())
         notify("Color copiado", value)
 
 
@@ -680,7 +689,7 @@ def clipboard(key):
         return
     # Only an integer travels through argv. Entries are never sent to a shell.
     data = run(["cliphist", "decode"], input=(key + "\t\n").encode(), timeout=12).stdout
-    run(["wl-copy"], input=data, timeout=12)
+    copy_to_clipboard(data, timeout=12)
 
 
 def main(args):
