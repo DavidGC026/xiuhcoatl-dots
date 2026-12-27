@@ -4,9 +4,9 @@ import QtQuick.Controls as QQC
 Column {
     id:style
     spacing:12
-    readonly property var colors:["#ffd881","#ffb175","#88dcff","#7ce8bd","#d5b1ff"]
-    readonly property var accents:["#ee2347","#f56832","#408eff","#19a97e","#a05deb"]
-    readonly property var labels:["DVG","Ámbar","Azul","Jade","Amatista"]
+    readonly property var colors:Hub.palette
+    readonly property var accents:Hub.highlights
+    readonly property var labels:Hub.paletteNames
     readonly property int half:Math.floor((width-9)/2)
     component Label:Caption {
         color:Hub.muted;font.pixelSize:14;font.weight:Font.Medium

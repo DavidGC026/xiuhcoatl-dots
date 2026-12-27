@@ -82,6 +82,13 @@ def write_json(path, obj):
     write(path, (json.dumps(obj, ensure_ascii=False, indent=2) + "\n").encode())
 
 
+def queue_welcome(state):
+    """First activation only. Keep the user's receipt separate from the managed files."""
+    marker = state / "bienvenida"
+    if not os.path.lexists(marker):
+        write(marker, b"pendiente\n")
+
+
 def fingerprint(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
 
@@ -257,11 +264,12 @@ def files(binary):
     for item in (SRC / "hypr").glob("*.lua"):
         entries[HYPR / "xiuhcoatl" / item.name] = item
     for item in (SRC / "shell").rglob("*"):
-        if item.is_file() and item.suffix in (".qml", ".png"):
+        if item.is_file() and item.suffix in (".qml", ".png", ".svg"):
             entries[CONF / item.relative_to(SRC)] = item
     for name in ["Mark.qml", "Caption.qml", "Glyph.qml"]:
         entries[CONF / "shell" / name] = SRC / "qml" / name
     entries[CONF / "shell/dvg_orbitron.ttf"] = SRC / "assets/dvg_orbitron.ttf"
+    entries[CONF / "shell/dvg_orb_1_0.png"] = SRC / "assets/orbita/dvg_orb_1_0.png"
     for name in ("hypridle.conf", "hyprlock.conf"):
         entries[CONF / name] = SRC / name
     entries[ROOT] = SRC / "hyprland.lua"
@@ -595,6 +603,8 @@ def install(binary, old, engine=None):
         if pid:
             migracion.stop(pid)
             stopped = True
+        if not old:
+            queue_welcome(STATE)
         start_new()
         replaced = True
         verify_new(remote)
@@ -713,6 +723,7 @@ def export_profile(destination, binary):
             "weather": False,
         },
     )
+    queue_welcome(destination / relative(STATE))
     print("Perfil autónomo generado en", destination)
 
 

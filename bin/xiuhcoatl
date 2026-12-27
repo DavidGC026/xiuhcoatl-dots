@@ -38,7 +38,7 @@ RT = (
 QT = Path("/usr/lib/libQt6Core.so.6").resolve().name.removeprefix("libQt6Core.so.")
 LOCAL_QS = HOME / ".local/lib/xiuhcoatl" / ("quickshell-qt" + QT)
 QS = [str(LOCAL_QS) if os.access(LOCAL_QS, os.X_OK) else "qs", "-p", str(SHELL)]
-PAGES = "system settings calendar music network bluetooth volume notifications shortcuts wallpaper clipboard power clocks windows energy history phone displays appearance updates recorder".split()
+PAGES = "system settings calendar music network bluetooth volume notifications shortcuts wallpaper clipboard power clocks windows energy history phone displays appearance updates recorder welcome".split()
 SERVICES = {"energy", "history", "phone", "displays", "updates"}
 HELP = (
     """Xiuhcóatl · DVG OS

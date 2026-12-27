@@ -101,6 +101,16 @@ begin(){
 begin
 old_bindings=$(hyprctl -j binds | jq -c '[.[]|[.key,.modmask,.keycode,.release]]|sort')
 python3 -B "$src/instalar.py" "${args[@]}"
+receipt="$HOME/.local/state/xiuhcoatl/bienvenida"
+for _ in {1..65}; do
+    [[ -s "$receipt" && "$(cat "$receipt")" == vista ]] && break
+    sleep .1
+done
+[[ "$(cat "$receipt")" == vista ]]
+xiuhcoatl estado | grep -F '· welcome ·'
+hyprctl layers -j | jq -e '[..|objects|select(.namespace=="xiuhcoatl-panel")]|length==1' >/dev/null
+xiuhcoatl panel welcome
+xiuhcoatl estado | grep -F '· escritorio ·'
 cmp "$HOME/.local/share/dvg-os/fondos/dvg-castillo.png" "$src/fondos/castillo.png"
 hyprctl -j binds | jq -e 'length==91' >/dev/null
 hyprctl getoption -j input:kb_layout | jq -e '.str=="latam"' >/dev/null
@@ -118,6 +128,11 @@ end_session
 # The real start event, no launcher shortcut and no explicit start command.
 begin
 python3 -B "$src/instalar.py" --estado
+# A second login must stay on the desktop even after the first-run delay.
+sleep 1.55
+xiuhcoatl estado | grep -F '· escritorio ·'
+[[ "$(cat "$receipt")" == vista ]]
+echo "Bienvenida de primer inicio y segundo arranque sin interrumpir comprobados."
 python3 -B "$src/instalar.py" --autenticacion original
 [[ ! -e "$unit" && ! -e "$theme/hypr/hyprtoolkit.conf" && ! -e "$theme/hyprpolkitagent/hyprpolkitagent.conf" ]]
 python3 -B "$src/instalar.py" --autenticacion dvg
@@ -131,7 +146,7 @@ if [[ -f "$src/tests/redes.qml" ]]; then
     grep -q XIUH_RED_OK red.log || { tail -15 red.log; exit 1; }
     echo "Wi-Fi, red guardada, clave, pérdida de señal, radio y Ethernet comprobados en aislamiento."
 fi
-for page in system settings clocks calendar wallpaper volume network bluetooth music clipboard windows shortcuts notifications energy updates appearance displays phone history recorder power;do
+for page in system settings welcome clocks calendar wallpaper volume network bluetooth music clipboard windows shortcuts notifications energy updates appearance displays phone history recorder power;do
     xiuhcoatl panel "$page"
     sleep .20
     xiuhcoatl estado | grep -F "· $page ·" >/dev/null
@@ -213,7 +228,7 @@ sleep .58
 notify-send -a "Xiuhcóatl" -t 2500 "Prueba local de avisos"
 sleep .42
 hyprctl -j layers|jq -e '[..|objects|select(.namespace=="xiuhcoatl-aviso")]|length==1' >/dev/null
-if grep -E 'Binding loop|ReferenceError|TypeError|Invalid property|Type .* unavailable|Cannot assign|Failed to load component|is not a type|Cannot override FINAL' "$HOME"/.local/state/xiuhcoatl/panel.log;then exit 1;fi
+if grep -E 'Binding loop|ReferenceError|TypeError|Invalid property|Type .* unavailable|Cannot assign|Failed to load component|is not a type|Cannot override FINAL|@(Welcome|Xiuh|FireSerpent).*: (Unable to assign|Cannot open|Error)' "$HOME"/.local/state/xiuhcoatl/panel.log;then exit 1;fi
 python3 -B "$src/instalar.py" --quitar
 [[ ! -e "$unit" && ! -e "$theme/hypr/hyprtoolkit.conf" && ! -e "$theme/hyprpolkitagent/hyprpolkitagent.conf" ]]
 cmp "$cfg" original.lua
@@ -222,4 +237,4 @@ if [[ -n "$stock" ]]; then diff -qr "$stock/config" "$HOME/.config/hypr/config";
 cmp "$HOME/.local/share/dvg-os/fondos/dvg-taberna.png" "$src/fondos/taberna.png"
 [[ ! -e "$HOME/.local/share/dvg-os/fondos/dvg-castillo.png" ]]
 [[ ! -e "$HOME/.local/bin/xiuhcoatl" ]]
-echo "Inicio automático, 21 paneles, selector, 91 atajos, regreso, avisos y reversión correctos."
+echo "Inicio automático, 22 paneles, selector, 91 atajos, regreso, avisos y reversión correctos."

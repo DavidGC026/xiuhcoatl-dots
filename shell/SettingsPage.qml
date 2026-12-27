@@ -12,6 +12,11 @@ Column {
         onClicked:Hub.act(["personalizar"])
     }
     LineItem {
+        glyph:"play";title:"Bienvenida a Xiuhcóatl"
+        detail:"Repetir el recorrido de DVG OS"
+        onClicked:Hub.toggle("welcome",Hub.sheetScreen)
+    }
+    LineItem {
         glyph:"wallpaper"; title:"Fondo de escritorio"
         detail:(Hub.options.wallpaper || Hub.defaultWall).split("/").pop().replace(/\.[^.]+$/,"")
         onClicked:Hub.sub("wallpaper")

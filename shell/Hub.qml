@@ -20,10 +20,13 @@ Singleton {
     readonly property var locale: Qt.locale("es_MX")
     readonly property int theme: Math.max(0,Math.min(4,prefs.theme))
     readonly property real alpha: Math.max(.66,Math.min(1,prefs.opacity/100))
-    readonly property color gold: ["#ffd881","#ffb175","#88dcff","#7ce8bd","#d5b1ff"][theme]
+    readonly property var palette: ["#ffd881","#ffb175","#88dcff","#7ce8bd","#d5b1ff"]
+    readonly property var highlights: ["#ee2347","#f56832","#408eff","#19a97e","#a05deb"]
+    readonly property var paletteNames: ["DVG","Ámbar","Azul","Jade","Amatista"]
+    readonly property color gold: palette[theme]
     readonly property color pale: "#fff3de"
     readonly property color muted: "#c7b2a6"
-    readonly property color red: ["#ee2347","#f56832","#408eff","#19a97e","#a05deb"][theme]
+    readonly property color red: highlights[theme]
     readonly property color line: Qt.alpha(gold,.32)
     readonly property color soft: Qt.alpha(gold,.105)
     readonly property color ink: "#170e11"
@@ -38,6 +41,26 @@ Singleton {
     property string sheetScreen: ""
     property var trail:[]
     readonly property string previousPage:trail.length?trail[trail.length-1]:""
+    // Only a new profile queues the tour. Wait for the monitor layout to settle.
+    FileView {
+        id: receipt
+        path: hub.home+"/.local/state/xiuhcoatl/bienvenida"
+        printErrors: false
+        atomicWrites: true
+        onLoaded: if (text().trim()==="pendiente") firstVisit.start()
+    }
+    Timer {
+        id: firstVisit
+        interval: 1200
+        onTriggered: {
+            if (hub.page || hub.isRecording || !hub.mainScreen) return
+            hub.toggle("welcome")
+        }
+    }
+    function welcomeShown() {
+        firstVisit.stop()
+        if (receipt.text().trim()==="pendiente") receipt.setText("vista\n")
+    }
     property string shareToken:""
     property var report:({})
     readonly property bool checking:updates.busy
@@ -112,6 +135,7 @@ Singleton {
     readonly property var battery: lab ? null : UPower.displayDevice
     readonly property bool hasBattery: !!battery?.isPresent
     readonly property bool charging:battery?.state===UPowerDeviceState.Charging
+    readonly property bool onBattery:hasBattery && battery.state===UPowerDeviceState.Discharging
     readonly property int charge: Math.min(100,Math.max(0,Math.round((battery?.percentage ?? 0)*100)))
     property int warningLevel:0
     function batteryCheck() {

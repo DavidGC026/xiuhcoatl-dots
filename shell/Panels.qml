@@ -7,6 +7,7 @@ PanelWindow {
     id:win
     required property string outputName
     readonly property string page:Hub.page
+    readonly property bool welcoming:page==="welcome"
     readonly property var routes:({
         system:["Centro de control","Control.qml"],
         energy:["Centro de energía","Energy.qml"],
@@ -38,8 +39,19 @@ PanelWindow {
     exclusionMode:ExclusionMode.Ignore
     color:"transparent"
     visible:page!=="" && Hub.sheetScreen===outputName
+    Loader {
+        anchors.fill:parent
+        active:win.visible && win.welcoming
+        focus:active
+        source:"Welcome.qml"
+        onLoaded: {
+            item.forceActiveFocus()
+            Hub.welcomeShown()
+        }
+        onStatusChanged:if(status===Loader.Error && win.welcoming)Hub.close()
+    }
     Item {
-        id:root;anchors.fill:parent;focus:true
+        id:root;anchors.fill:parent;visible:!win.welcoming;focus:visible
         Keys.onEscapePressed:Hub.close()
         Keys.onBackPressed:Hub.back()
         Rectangle {anchors.fill:parent; color:"#51060307"}
@@ -106,7 +118,7 @@ PanelWindow {
                     id:section
                     readonly property real pageHeight:win.height-203
                     x:10; width:parent.width-20
-                    active:win.visible
+                    active:win.visible && !win.welcoming
                     focus:true
                     source:win.route[1] || ""
                     onSourceChanged:view.contentY=0

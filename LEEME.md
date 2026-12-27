@@ -11,6 +11,7 @@ Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles de
 | Sesión | `bin/xiuhcoatl` | Mantiene una instancia por compositor. Inicia Quickshell, Órbita e Hypridle. Las teclas y los botones comparten comandos. Los procesos se detienen al desaparecer la sesión. |
 | Servicios del escritorio | `bin/xiuh/`, `shell/Request.qml` | El controlador recibe peticiones de energía, grabación, capturas, teléfono, pantallas y actualizaciones. Devuelve los resultados sin bloquear el panel. |
 | Barra y escritorio | `shell/shell.qml`, `shell/Hub.qml`, `shell/Bar.qml`, `shell/Desktop.qml`, `shell/Dock.qml` | Quickshell crea capas por monitor. La barra permite ir a Inicio con el ratón. El dock se repliega cuando hay ventanas y vuelve al acercar el puntero al borde inferior. |
+| Bienvenida | `shell/Welcome.qml`, `shell/WelcomeLesson.qml`, `shell/WelcomeButton.qml`, `shell/FireSerpent.qml` | El recorrido se carga en el monitor elegido cuando está abierto. La cabeza y las escamas siguen una trayectoria circular ondulada. |
 | Reloj y ajustes | `shell/Herald.qml`, `shell/Clocks.qml`, `shell/SettingsPage.qml`, `shell/Agenda.qml`, `shell/Walls.qml` | Reloj heráldico, digital u oculto, calendario y fondos. Elige una imagen de la carpeta DVG o de su subcarpeta `medievales`. |
 | Paneles | `shell/Panels.qml`, `shell/Control.qml`, `shell/RadioPage.qml`, `shell/Sound.qml`, `shell/Music.qml`, `shell/Power.qml` | Red, Bluetooth, PipeWire, brillo, reproductores MPRIS y sesión. Las acciones de energía requieren un segundo botón de confirmación. |
 | Capturas y grabaciones | `bin/xiuhcoatl`, `capture.cpp`, `capture.h`, `windowrecord.cpp`, `qml/Capture.qml`, `qml/CaptureBar.qml` | El selector comparte los modos de foto y video por monitor. Grim proporciona la imagen. wf-recorder graba una zona o el monitor y FFmpeg codifica la ventana elegida mediante Wayland. |
@@ -57,6 +58,15 @@ xiuhcoatl-v2 --captura
 **Antes de activar el escritorio completo**, guarda el trabajo abierto y mantén instalado el paquete original si vas a volver a 1.x. En el perfil de fábrica 1.1.2, los paneles de vista general, equipos, modos y respaldo y sus atajos **Super + Tab**, **Super + Mayús + E/P/S** pertenecen al escritorio anterior. Se recuperan al restaurarlo. Si personalizaste los módulos Lua del perfil de fábrica, utiliza la exportación para comparar los cambios. Para usar solo el selector, basta con instalar el paquete.
 
 La activación copia los archivos a la cuenta. Al actualizar el paquete con pacman, ejecuta `xiuhcoatl-v2 --activar` si quieres actualizar también ese perfil. Si activaste el escritorio y quieres volver al anterior, ejecuta `xiuhcoatl-v2 --quitar` dentro de Hyprland antes de desinstalar `xiuhcoatl-v2`. Quitar el paquete por sí solo conserva los datos de usuario.
+
+## Bienvenida a Xiuhcóatl
+
+Al activar por primera vez un perfil nuevo, la guía aparece en un solo monitor. Instalar el paquete opcional, abrir el selector de capturas o actualizar un perfil activo conserva el arranque habitual. Para repetir el recorrido, abre **Super + H → Bienvenida a Xiuhcóatl** o ejecuta `xiuhcoatl panel welcome` desde el perfil activo.
+
+- Pulsa los nombres de la parte inferior, las flechas laterales o los números **1** a **6** para saltar entre secciones. Con **Tab** puedes enfocar cada control. **Intro** lo activa.
+- En **Apariencia**, elige un color para probarlo. La acción **Aplicar** guarda ese color y continúa. Si cambias de sección o sales con **Esc**, se descarta la vista previa. Conexiones y Capturas muestran ejemplos sin operar los dispositivos.
+- Los botones superiores permiten reiniciar o pausar la animación y omitir la guía. Si desactivaste el movimiento de Órbita o está en reposo por batería baja, la serpiente aparece quieta. **Ver Inicio** termina el recorrido y muestra el escritorio.
+- El instalador deja `pendiente` en `~/.local/state/xiuhcoatl/bienvenida` al preparar un perfil nuevo. El panel escribe `vista` una vez que carga la guía. Esta marca de la cuenta se conserva al restaurar el escritorio anterior para evitar que la guía reaparezca. La exportación usa el estado del directorio de destino.
 
 ## Conexiones de red
 
@@ -209,7 +219,7 @@ tests/sesion.sh build/dvg-orbita
 
 Si dispones de la configuración original de 1.1.2, puedes comprobar también la transición de todos sus módulos y la restitución de sus atajos con `tests/sesion.sh build/dvg-orbita "" /etc/skel/.config/hypr`. La prueba valida la copia dentro del directorio temporal y sustituye el arranque del panel anterior por una orden vacía.
 
-La prueba usa un directorio temporal, un bus privado, un monitor virtual y dos arranques de Hyprland. Comprueba el inicio automático, las 91 combinaciones, los 21 paneles, la apertura y cancelación del selector, la pausa y reanudación de un video, su guardado con **Impr Pant** y la miniatura del historial, una ventana de prueba, el regreso desde Inicio, las notificaciones y la reversión. El entorno aislado omite los servicios de acceso a cuentas, el agente de autorización y los cambios de hardware. La prueba no autentica al usuario ni suspende el equipo.
+La prueba usa un directorio temporal, un bus privado, un monitor virtual y dos arranques de Hyprland. Comprueba el inicio automático, la bienvenida solo en el primer arranque, las 91 combinaciones, los 22 paneles, la apertura y cancelación del selector, la pausa y reanudación de un video, su guardado con **Impr Pant** y la miniatura del historial, una ventana de prueba, el regreso desde Inicio, las notificaciones y la reversión. El entorno aislado omite los servicios de acceso a cuentas, el agente de autorización y los cambios de hardware. La prueba no autentica al usuario ni suspende el equipo.
 
 Al ejecutar la prueba desde el código fuente con `python-dbus` y `python-gobject`, también se crean dos sesiones MPRIS de prueba en el bus privado. Ambas son silenciosas. Se comprueban la selección automática, la portada, la pausa, los cambios de pista, la posición, la visibilidad durante la grabación, la privacidad de avisos y el regreso tras una señal de Jarvis. La demostración usa nombres ficticios, un fondo de DVG como portada y una señal de prueba en una salida virtual.
 

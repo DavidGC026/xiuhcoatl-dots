@@ -10,6 +10,14 @@
 
 ![Inicio de Xiuhcóatl con la taberna DVG, la esfera carmín, seis aplicaciones y los indicadores de memoria y almacenamiento](docs/Inicio.png)
 
+## Bienvenida a Xiuhcóatl
+
+En la primera activación de un perfil nuevo, la serpiente de fuego rodea Órbita. Explora Inicio, prueba los cinco colores del escritorio y consulta los atajos de espacios de trabajo, conexiones y capturas. Para guardar un color, pulsa **Aplicar** junto al nombre que elegiste.
+
+![La serpiente de fuego rodea el agujero negro de Órbita en la bienvenida de Xiuhcóatl](docs/Bienvenida.jpg)
+
+Puedes omitir la guía con **Esc** o repetirla desde **Super + H → Bienvenida a Xiuhcóatl**. La actualización de un perfil existente conserva el arranque habitual. [Ver controles del recorrido](LEEME.md#bienvenida-a-xiuhcóatl).
+
 ## Conexiones de red
 
 Pulsa **Super + N** o el icono de red de la barra. El aro muestra la intensidad de señal Wi-Fi o la velocidad del enlace Ethernet. Usa **Ctrl + F** para buscar una red y **Enter** para revisar la conexión. Las redes guardadas aparecen primero.

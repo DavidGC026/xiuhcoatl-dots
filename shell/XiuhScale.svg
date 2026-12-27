@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="68" height="58" viewBox="0 0 68 58">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+  <defs>
+    <linearGradient id="oro" x2="0" y2="1">
+      <stop stop-color="#fff4b3"/><stop offset=".14" stop-color="#f19b3a"/>
+      <stop offset=".32" stop-color="#ae481f"/><stop offset=".5" stop-color="#ffe399"/>
+      <stop offset=".69" stop-color="#c4751d"/><stop offset=".83" stop-color="#fff08a"/>
+      <stop offset="1" stop-color="#741924"/>
+    </linearGradient>
+    <linearGradient id="ruby" x2="0" y2="1">
+      <stop stop-color="#5c091f"/><stop offset=".16" stop-color="#941427"/>
+      <stop offset=".27" stop-color="#e23329"/><stop offset=".38" stop-color="#ff7030"/>
+      <stop offset=".51" stop-color="#a81023"/><stop offset=".8" stop-color="#480617"/>
+      <stop offset="1" stop-color="#200714"/>
+    </linearGradient>
+  </defs>
+  <path fill="#2b0914" d="M67 7Q49 0 16 1L11 12L0 29L11 46L16 57Q49 58 67 51Z"/>
+  <path fill="url(#oro)" d="M67 7Q46 0 16 2L11 14L2 29L12 46L17 56Q50 57 67 51Z"/>
+  <path fill="url(#ruby)" d="M66 9L19 6L15 15L5 29L15 43L19 52L66 49Z"/>
+  <path fill="#47081b" d="M36 12L20 9L17 16L7 29L17 42L20 49L36 46L20 40L14 29L20 18Z"/>
+  <path fill="url(#oro)" d="M37 9L19 13L10 29L19 45L37 49L21 41L15 29L21 17Z"/>
+  <path fill="#ffcc70" d="M15 5L39 4L21 7ZM10 28L19 12L28 12L21 15Z"/>
+  <path fill="#ff9439" d="M17 29L23 24L29 29L23 34Z"/>
+  <path fill="#ffc561" d="M17 29L23 24L29 29Z"/>
+</svg>
