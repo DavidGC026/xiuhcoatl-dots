@@ -46,7 +46,7 @@ Singleton {
     readonly property var battery: lab ? null : UPower.displayDevice
     readonly property bool hasBattery: !!battery?.isPresent
     readonly property bool charging:battery?.state===UPowerDeviceState.Charging
-    readonly property int charge: Math.round((battery?.percentage ?? 0)*100)
+    readonly property int charge: Math.min(100,Math.max(0,Math.round((battery?.percentage ?? 0)*100)))
     readonly property var blue: lab ? null : Bluetooth.defaultAdapter
     readonly property var devices: lab ? [] : Networking.devices.values
     readonly property var connected: {

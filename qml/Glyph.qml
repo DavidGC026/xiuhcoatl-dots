@@ -7,6 +7,7 @@ Item {
     property color ink: "#ffd881"
     property real weight: 1.7
     property bool solid: false
+    property real batteryLevel: -1
     implicitWidth: 24
     implicitHeight: width
     readonly property string strokes: {
@@ -22,7 +23,10 @@ Item {
         case "sliders": return "M3 6H7M11 6H21M3 12H14M18 12H21M3 18H7M11 18H21 M11 6A2 2 0 1 1 7 6A2 2 0 1 1 11 6 M18 12A2 2 0 1 1 14 12A2 2 0 1 1 18 12 M11 18A2 2 0 1 1 7 18A2 2 0 1 1 11 18"
         case "chip": return "M6 5H18Q19 5 19 6V18Q19 19 18 19H6Q5 19 5 18V6Q5 5 6 5ZM9 9H15V15H9ZM8 2V5M12 2V5M16 2V5M8 19V22M12 19V22M16 19V22M2 8H5M2 12H5M2 16H5M19 8H22M19 12H22M19 16H22"
         case "disk": return "M4 6C4 1.8 20 1.8 20 6V18C20 22.2 4 22.2 4 18ZM4 6C4 10.2 20 10.2 20 6M4 12C4 16.2 20 16.2 20 12"
-        case "battery": return "M4 6H17Q19 6 19 8V16Q19 18 17 18H4Q2 18 2 16V8Q2 6 4 6ZM22 10V14"
+        case "battery":
+        case "battery-charging":
+            return "M4 6H17Q19 6 19 8V16Q19 18 17 18H4Q2 18 2 16V8Q2 6 4 6ZM22 10V14"
+                 + (name==="battery-charging" ? "M31 4L25 13H29L28 20L34 11H30Z" : "")
         case "bolt": return "M13 2L5 14H11L10 22L19 9H13Z"
         case "voice": return "M2 11V13M5.4 8V16M8.7 5V19M12 2V22M15.3 6V18M18.6 9V15M22 11V13"
         case "pin": return "M12 2.6L15.1 8.7L21.9 9.7L17 14.5L18.2 21.2L12 18L5.8 21.2L7 14.5L2.1 9.7L8.9 8.7Z"
@@ -75,10 +79,10 @@ Item {
         }
     }
     Shape {
-        width: 24
+        width: symbol.name==="battery-charging" ? 36 : 24
         height: 24
         anchors.centerIn: parent
-        scale: Math.min(symbol.width,symbol.height)/24
+        scale: Math.min(symbol.width/width,symbol.height/height)
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeColor: symbol.ink
@@ -87,6 +91,13 @@ Item {
             joinStyle: ShapePath.RoundJoin
             capStyle: ShapePath.RoundCap
             PathSvg { path: symbol.strokes }
+        }
+        Rectangle {
+            objectName:"batteryFill"
+            visible:symbol.batteryLevel>0 && (symbol.name==="battery" || symbol.name==="battery-charging")
+            x:4; y:8; height:8; radius:0.8
+            width:visible ? Math.max(1,13*Math.min(100,symbol.batteryLevel)/100) : 0
+            color:symbol.ink
         }
     }
 }

@@ -26,7 +26,7 @@ Pulsa una imagen para ampliarla. Puedes comparar el [recorte de la esfera en PNG
 **Espacio** mueve la barra arriba o abajo. **Intro** confirma y **Esc** cancela.
 
 - **Captura** guarda un PNG y lo copia al portapapeles. Activa **Editar** para abrirlo en Satty antes de guardar.
-- **Grabación** empieza sin audio. Puedes elegir **Sistema** o **Micrófono** antes de grabar. Para guardar el MP4, pulsa el cuadrado rojo de la barra superior o **Super + Alt + R**.
+- **Grabación** empieza sin audio. Puedes elegir **Sistema** o **Micrófono** antes de grabar. Pulsa **Impr Pant** de nuevo para detener el video y guardar el MP4. También puedes usar el cuadrado rojo de la barra superior o **Super + Alt + R**.
 
 [Ver todos los atajos y las carpetas de destino](LEEME.md#capturas-y-grabaciones).
 
@@ -54,6 +54,8 @@ Hyprland sigue gestionando las ventanas. Quickshell dibuja la barra y los panele
 
 ## Muévete por el escritorio
 
+En el [dock de Inicio](docs/Dock-DVG.mp4), deja el puntero sobre un icono para ver su nombre. La barra se mantiene fija al recorrerla. El icono de batería muestra el nivel de carga, con un rayo al lado mientras se carga.
+
 | Acción | Con el ratón | Con el teclado |
 | --- | --- | --- |
 | Mostrar Inicio y volver al trabajo | Pulsa **Inicio** y vuelve a pulsarlo | **Alt + F1** |
@@ -62,6 +64,7 @@ Hyprland sigue gestionando las ventanas. Quickshell dibuja la barra y los panele
 | Controlar el brillo, el audio y las conexiones | Pulsa los deslizadores de la barra | **Super + B** |
 | Abrir el calendario | Pulsa la hora | **Super + S** |
 | Hacer una captura o iniciar una grabación | Abre la cámara del centro de control | **Impr Pant** |
+| Detener el video y guardar el MP4 | Pulsa el cuadrado rojo de la barra | **Impr Pant** |
 | Ver todos los atajos | En el centro de control, pulsa el teclado | **Super + F1** |
 
 ![Cajón de aplicaciones con búsqueda, categorías de Linux y Android y una fila de favoritas](docs/Aplicaciones.png)

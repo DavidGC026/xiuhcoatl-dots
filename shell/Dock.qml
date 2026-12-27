@@ -9,7 +9,6 @@ PanelWindow {
     readonly property bool open:!busy || up
     readonly property real u:Math.min(1.13,Math.max(.65,Math.min(screen.width/1920,screen.height/1200)))
     property bool up:false
-    property string name:""
     visible:Hub.options.dock
     WlrLayershell.namespace:"xiuhcoatl-dock"
     WlrLayershell.layer:WlrLayer.Top
@@ -18,7 +17,9 @@ PanelWindow {
     exclusionMode:ExclusionMode.Ignore
     color:"transparent"
     implicitWidth:Math.round(409*u)
-    implicitHeight:open ? Math.round((name?139:98)*u) : 4
+    // Keep the layer fixed. Resizing a bottom-anchored surface on hover
+    // moves it out from under the pointer while Hyprland animates the change.
+    implicitHeight:Math.round(114*u)
     mask:Region {item:area}
     Item {
         id:area
@@ -28,10 +29,11 @@ PanelWindow {
             id:watch
             onHoveredChanged:if(hovered){delay.stop();dock.up=true}else delay.restart()
         }
-        Timer {id:delay; interval:335; onTriggered:if(!watch.hovered){dock.up=false;dock.name=""}}
+        Timer {id:delay; interval:335; onTriggered:if(!watch.hovered) dock.up=false}
     }
     Rectangle {
         id:plate
+        parent:area
         visible:dock.open
         anchors.horizontalCenter:parent.horizontalCenter
         anchors.bottom: parent.bottom
@@ -58,14 +60,12 @@ PanelWindow {
                     readonly property bool button:modelData[0]==="apps"
                     readonly property var live:button?[]:ToplevelManager.toplevels.values.filter(w=>modelData[3].includes(w.appId.toLowerCase()))
                     color:hover.containsMouse?Hub.soft:"transparent"
+                    Behavior on color {ColorAnimation {duration:100}}
                     width:65; height:67; radius:22
                     Item {
                         anchors.centerIn:parent
-                        anchors.verticalCenterOffset:hover.containsMouse?-4:-1
+                        anchors.verticalCenterOffset:-1
                         width:55;height:55
-                        scale:hover.containsMouse?1.085:1
-                        Behavior on anchors.verticalCenterOffset {NumberAnimation {duration:125;easing.type:Easing.OutQuad}}
-                        Behavior on scale {NumberAnimation {duration:130;easing.type:Easing.OutQuad}}
                         Image {
                             visible:!item.button; anchors.fill:parent
                             mipmap:true; smooth:true; sourceSize:Qt.size(118,118)
@@ -84,13 +84,36 @@ PanelWindow {
                         visible:item.live.length>0;anchors.horizontalCenter:parent.horizontalCenter
                         width:item.live.some(w=>w.activated)?15:6;height:3;radius:2;y:64;color:Hub.gold
                     }
+                    // The caption stays outside the hit area and below the
+                    // button for the central sphere on the home screen.
+                    Rectangle {
+                        id:label
+                        visible:false
+                        anchors.horizontalCenter:parent.horizontalCenter
+                        y:-21; width:txt.implicitWidth+22; height:23; radius:11
+                        color:"#1c0f14";border.color:Hub.line
+                        Caption {
+                            id:txt
+                            text:item.modelData[2]
+                            anchors.centerIn:parent
+                            font.pixelSize:Math.max(14,Math.round(11/dock.u))
+                            color:Hub.gold
+                        }
+                    }
+                    Timer {
+                        id:labelDelay
+                        interval:340
+                        onTriggered:label.visible=hover.containsMouse && dock.open
+                    }
+                    // A remote pointer can disconnect without a leave event.
+                    Timer {running:label.visible; interval:2400; onTriggered:label.visible=false}
                     MouseArea {
                         id:hover
                         anchors.fill:parent; hoverEnabled:true
                         acceptedButtons:Qt.LeftButton|Qt.MiddleButton|Qt.RightButton
                         cursorShape:Qt.PointingHandCursor
-                        onEntered:dock.name=item.modelData[2]
-                        onExited:if(dock.name===item.modelData[2]) dock.name=""
+                        onEntered:labelDelay.restart()
+                        onExited:{labelDelay.stop();label.visible=false}
                         onClicked:ev=>{
                             if(item.button) Hub.act([ev.button===Qt.LeftButton?"apps":"personalizar"])
                             else if(item.live.length>0 && ev.button===Qt.LeftButton) {
@@ -102,15 +125,5 @@ PanelWindow {
                 }
             }
         }
-    }
-    Rectangle {
-        visible:dock.name!=="" && dock.open
-        anchors.horizontalCenter:parent.horizontalCenter
-        anchors.top:parent.top
-        width:txt.implicitWidth+28; height:32; radius:12
-        scale:Math.max(.80,dock.u)
-        transformOrigin:Item.Top
-        color:"#f8180e12";border.color:Hub.line
-        Caption {id:txt; text:dock.name; anchors.centerIn:parent;font.pixelSize:15; color:Hub.gold}
     }
 }
