@@ -794,7 +794,6 @@ def main(args):
         "screenshot",
         "record",
         "color",
-        "nmtui",
         "pavucontrol",
         "monitor",
     ):
@@ -809,8 +808,6 @@ def main(args):
             picker()
         elif arg == "monitor":
             spawn("gtk-launch", "io.missioncenter.MissionCenter")
-        elif arg == "nmtui":
-            spawn("kitty", "--title", "Red · Xiuhcóatl", "nmtui")
         else:
             spawn("pavucontrol")
     elif cmd == "power" and arg in ("suspend", "reboot", "poweroff", "logout"):

@@ -122,6 +122,15 @@ python3 -B "$src/instalar.py" --autenticacion original
 [[ ! -e "$unit" && ! -e "$theme/hypr/hyprtoolkit.conf" && ! -e "$theme/hyprpolkitagent/hyprpolkitagent.conf" ]]
 python3 -B "$src/instalar.py" --autenticacion dvg
 echo "Tema de autenticación, reinicio y vuelta al aspecto original comprobados."
+if [[ -f "$src/tests/redes.qml" ]]; then
+    mkdir -p "$XDG_RUNTIME_DIR/red"
+    cp "$src/shell/NetworkModel.qml" "$XDG_RUNTIME_DIR/red/"
+    cp "$src/tests/redes.qml" "$XDG_RUNTIME_DIR/red/shell.qml"
+    printf 'pragma Singleton\nimport QtQuick\nQtObject { readonly property bool lab: true }\n' >"$XDG_RUNTIME_DIR/red/Hub.qml"
+    timeout 10 "${motor:-qs}" -p "$XDG_RUNTIME_DIR/red/shell.qml" -n >red.log 2>&1
+    grep -q XIUH_RED_OK red.log || { tail -15 red.log; exit 1; }
+    echo "Wi-Fi, red guardada, clave, pérdida de señal, radio y Ethernet comprobados en aislamiento."
+fi
 for page in system settings clocks calendar wallpaper volume network bluetooth music clipboard windows shortcuts notifications energy updates appearance displays phone history recorder power;do
     xiuhcoatl panel "$page"
     sleep .20

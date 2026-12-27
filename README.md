@@ -10,6 +10,16 @@
 
 ![Inicio de Xiuhcóatl con la taberna DVG, la esfera carmín, seis aplicaciones y los indicadores de memoria y almacenamiento](docs/Inicio.png)
 
+## Conexiones de red
+
+Pulsa **Super + N** o el icono de red de la barra. El aro muestra la intensidad de señal Wi-Fi o la velocidad del enlace Ethernet. Usa **Ctrl + F** para buscar una red y **Enter** para revisar la conexión. Las redes guardadas aparecen primero.
+
+| Wi-Fi y señal | Conectar otra red |
+| :---: | :---: |
+| [![Redes cercanas y conexión actual](docs/Red-DVG.png)](docs/Red-DVG.png) | [![Confirmación y campo de contraseña vacío](docs/Conexion-WiFi.png)](docs/Conexion-WiFi.png) |
+
+[Ver la demostración con datos de ejemplo](docs/Red-DVG.mp4) · [Consultar los controles de red](LEEME.md#conexiones-de-red)
+
 ## Capturas y grabaciones
 
 Pulsa **Impr Pant** o abre la cámara del centro de control. Alterna entre **Captura** (C) y **Grabación** (G) sin perder el encuadre. El marco dorado indica una foto y el carmín indica video.

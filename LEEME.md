@@ -28,7 +28,7 @@ La referencia de prueba es Linux x86-64 con Hyprland 0.57.2 en modo Lua, Qt 6.12
 
 - Se compila con CMake 3.22 o superior, Ninja, C, C++20, pkg-config, Qt 6.7 o superior con Quick, OpenGL, SVG, Network, Concurrent y Test, LayerShellQt y GIO Unix. Se necesitan `wayland-client`, `wayland-scanner` y los XML de `wayland-protocols` para `ext-foreign-toplevel-list-v1`, `ext-image-capture-source-v1` y `ext-image-copy-capture-v1`.
 - **Sesión.** Python 3, Hyprland con `hyprctl`, Quickshell con sus módulos de Wayland, Hyprland, Bluetooth, red, bandeja, notificaciones, MPRIS, PipeWire y UPower. Se usan también `hypridle`, `hyprlock`, `hyprpolkitagent`, `loginctl`, `systemctl`, `busctl`, `gtk-launch`, Kitty y las utilidades XDG.
-- **Controles.** `wpctl`, `playerctl`, `pavucontrol`, NetworkManager con `nmtui`, BlueZ, `kcmshell6` para la gestión avanzada, `notify-send`, `cliphist` y `wl-clipboard`. El brillo se ajusta mediante logind y un dispositivo de `/sys/class/backlight`.
+- **Controles.** `wpctl`, `playerctl`, `pavucontrol`, NetworkManager con `nmcli`, Quickshell.Networking, BlueZ, `kcmshell6` con `plasma-nm` para la gestión avanzada, `notify-send`, `cliphist` y `wl-clipboard`. El brillo se ajusta mediante logind y un dispositivo de `/sys/class/backlight`.
 - Para capturar se usan Grim con soporte de `-T`, Satty, wf-recorder, FFmpeg con libx264, AAC y PulseAudio, `pactl` y las utilidades de wl-clipboard. El cuentagotas usa Slurp e ImageMagick.
 - El centro de energía lee `/sys/class/power_supply`. Instala `power-profiles-daemon` para cambiar de perfil si el equipo lo permite. Para Teléfono usa `kdeconnect`, más `kdialog` o `zenity` para elegir un archivo. Para consultar versiones se necesitan `dvg-software` y `pacman-contrib`.
 - **Opcionales.** Fira Sans, Noto Serif, Waydroid, Jarvis, Tanatl, Temoa, DVG Software, DVG Pantallas, Mission Center y Filelight. Los nombres de aplicaciones y los iconos se pueden adaptar.
@@ -57,6 +57,17 @@ xiuhcoatl-v2 --captura
 **Antes de activar el escritorio completo**, guarda el trabajo abierto y mantén instalado el paquete original si vas a volver a 1.x. En el perfil de fábrica 1.1.2, los paneles de vista general, equipos, modos y respaldo y sus atajos **Super + Tab**, **Super + Mayús + E/P/S** pertenecen al escritorio anterior. Se recuperan al restaurarlo. Si personalizaste los módulos Lua del perfil de fábrica, utiliza la exportación para comparar los cambios. Para usar solo el selector, basta con instalar el paquete.
 
 La activación copia los archivos a la cuenta. Al actualizar el paquete con pacman, ejecuta `xiuhcoatl-v2 --activar` si quieres actualizar también ese perfil. Si activaste el escritorio y quieres volver al anterior, ejecuta `xiuhcoatl-v2 --quitar` dentro de Hyprland antes de desinstalar `xiuhcoatl-v2`. Quitar el paquete por sí solo conserva los datos de usuario.
+
+## Conexiones de red
+
+Abre el icono de la barra, el acceso de red en el centro de control o **Super + N**. La pestaña **Wi-Fi** muestra la intensidad, la seguridad, la banda y la dirección IPv4 cuando están disponibles. El estado de internet refleja la última comprobación de NetworkManager para el equipo. **Ethernet** indica si hay cable y la velocidad del enlace físico.
+
+- Usa **Ctrl + F**, escribe parte del nombre y pulsa **↓** para recorrer las redes. **Enter** muestra el destino antes de conectar. **Esc** cancela el formulario, limpia la búsqueda o cierra la hoja.
+- La lista prioriza los perfiles guardados. El botón de actualizar pide otra búsqueda. Para borrar los perfiles de una red guardada que no esté en uso, selecciónala y confirma **Olvidar**.
+- Elige **Desconectar** para dejar la red activa o **Apagar Wi-Fi** para desactivar la radio. El panel pide confirmación. Si usas VNC, un cambio de red puede interrumpir la sesión.
+- El botón de ajustes abre el editor gráfico de KDE para perfiles avanzados, redes ocultas y VPN. Las redes empresariales nuevas se configuran allí.
+
+`NetworkPage.qml` presenta la conexión, `SignalOrbit.qml` dibuja el indicador y `NetworkList.qml` actualiza las filas sin reiniciar la lista. `NetworkPrompt.qml` entrega la clave al [componente Wi-Fi de Quickshell](https://quickshell.org/docs/v0.3.2/types/Quickshell.Networking/WifiNetwork/) por medio de `NetworkModel.qml`. NetworkManager gestiona los perfiles guardados. La clave no se escribe en las preferencias de Xiuhcóatl ni se pasa como argumento de un proceso. El modelo usa `nmcli` en segundo plano para consultar la interfaz y pedir una búsqueda manual. Las pruebas de conexión de `tests/redes.qml` utilizan dispositivos simulados en la sesión aislada.
 
 ## Autenticación DVG
 
