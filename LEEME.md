@@ -1,6 +1,6 @@
-# Guía técnica de Xiuhcóatl 2.0.1
+# Guía técnica de Xiuhcóatl 2.1.0
 
-Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles del sistema, la capa de escritorio Órbita y el cajón de aplicaciones. La versión 2.0 funciona de forma independiente de Serpantinum. La [portada](README.md) explica el origen del nombre y la navegación básica.
+Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles del sistema, la capa de escritorio Órbita y el cajón de aplicaciones. La serie 2.x funciona de forma independiente de Serpantinum. La [portada](README.md) explica el origen del nombre y la navegación básica.
 
 ## Mapa del código
 
@@ -9,6 +9,7 @@ Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles de
 | Arranque | `hyprland.lua`, `hypr/autostart.lua`, `hypr/env.lua` | Hyprland carga los módulos propios, inicia el historial de portapapeles y llama a `xiuhcoatl start`. Las integraciones opcionales de KWallet y DVG OS se ejecutan solo si existen. |
 | Ventanas y teclado | `hypr/keybinds.lua`, `hypr/settings.lua`, `hypr/rules.lua`, `hypr/monitors.lua`, `hypr/dvg.lua` | Atajos, disposición, gestos, scratchpad y reglas. El perfil toma la distribución elegida en el sistema y usa `latam` como alternativa. |
 | Sesión | `bin/xiuhcoatl` | Mantiene una instancia por compositor. Inicia Quickshell, Órbita e Hypridle. Las teclas y los botones comparten comandos. Los procesos se detienen al desaparecer la sesión. |
+| Servicios del escritorio | `bin/xiuh/`, `shell/Request.qml` | El controlador recibe peticiones de energía, grabación, capturas, teléfono, pantallas y actualizaciones. Devuelve los resultados sin bloquear el panel. |
 | Barra y escritorio | `shell/shell.qml`, `shell/Hub.qml`, `shell/Bar.qml`, `shell/Desktop.qml`, `shell/Dock.qml` | Quickshell crea capas por monitor. La barra permite ir a Inicio con el ratón. El dock se repliega cuando hay ventanas y vuelve al acercar el puntero al borde inferior. |
 | Reloj y ajustes | `shell/Herald.qml`, `shell/Clocks.qml`, `shell/SettingsPage.qml`, `shell/Agenda.qml`, `shell/Walls.qml` | Reloj heráldico, digital u oculto, calendario y fondos. Elige una imagen de la carpeta DVG o de su subcarpeta `medievales`. |
 | Paneles | `shell/Panels.qml`, `shell/Control.qml`, `shell/RadioPage.qml`, `shell/Sound.qml`, `shell/Music.qml`, `shell/Power.qml` | Red, Bluetooth, PipeWire, brillo, reproductores MPRIS y sesión. Las acciones de energía requieren un segundo botón de confirmación. |
@@ -29,6 +30,7 @@ La referencia de prueba es Linux x86-64 con Hyprland 0.57.2 en modo Lua, Qt 6.12
 - **Sesión.** Python 3, Hyprland con `hyprctl`, Quickshell con sus módulos de Wayland, Hyprland, Bluetooth, red, bandeja, notificaciones, MPRIS, PipeWire y UPower. Se usan también `hypridle`, `hyprlock`, `hyprpolkitagent`, `loginctl`, `systemctl`, `busctl`, `gtk-launch`, Kitty y las utilidades XDG.
 - **Controles.** `wpctl`, `playerctl`, `pavucontrol`, NetworkManager con `nmtui`, BlueZ, `kcmshell6` para la gestión avanzada, `notify-send`, `cliphist` y `wl-clipboard`. El brillo se ajusta mediante logind y un dispositivo de `/sys/class/backlight`.
 - Para capturar se usan Grim con soporte de `-T`, Satty, wf-recorder, FFmpeg con libx264, AAC y PulseAudio, `pactl` y las utilidades de wl-clipboard. El cuentagotas usa Slurp e ImageMagick.
+- El centro de energía lee `/sys/class/power_supply`. Instala `power-profiles-daemon` para cambiar de perfil si el equipo lo permite. Para Teléfono usa `kdeconnect`, más `kdialog` o `zenity` para elegir un archivo. Para consultar versiones se necesitan `dvg-software` y `pacman-contrib`.
 - **Opcionales.** Fira Sans, Noto Serif, Waydroid, Jarvis, Tanatl, Temoa, DVG Software, DVG Pantallas, Mission Center y Filelight. Los nombres de aplicaciones y los iconos se pueden adaptar.
 
 ## Paquete opcional en DVG OS
@@ -44,6 +46,7 @@ xiuhcoatl-v2 --captura
 
 | Comando | Acción |
 | --- | --- |
+| `xiuhcoatl-v2 --pausar` y `xiuhcoatl-v2 --reanudar` | Pausa o continúa la grabación de 2.1.0, también con el selector independiente. |
 | `xiuhcoatl-v2 --vista-previa` | Muestra Órbita en una ventana de prueba. |
 | `xiuhcoatl-v2 --comprobar` | Revisa las dependencias y la configuración Lua. |
 | `xiuhcoatl-v2 --exportar ./mi-perfil` | Prepara los archivos en una carpeta nueva sin recargar la sesión. |
@@ -78,9 +81,49 @@ Abre el selector con **Impr Pant** o con la cámara del centro de control. El bo
 
 En **Pantalla completa** se selecciona el monitor bajo el puntero. Las zonas se limitan a un monitor. **Ventana** usa el identificador de la aplicación que entrega Hyprland. Una foto de ventana se toma al seleccionarla, aunque otra ventana cubra una parte. El video sigue a la aplicación si se mueve, mantiene el tamaño inicial si cambia de dimensiones y finaliza si se cierra. Si el compositor no entrega la ventana se informa del fallo. Para grabar un juego o un área fija, también puedes usar Recorte.
 
-Los PNG van a `$(xdg-user-dir PICTURES)/Capturas de pantalla/` y se copian al portapapeles. En modo **Editar**, Satty controla el guardado y la copia. Los MP4 van a `$(xdg-user-dir VIDEOS)/Grabaciones/`. Las dimensiones de video se ajustan a píxeles pares. Elige **Sistema** para la salida predeterminada o **Micrófono** para la entrada predeterminada. Cada apertura empieza en **Sin audio**. Si la fuente elegida no está disponible, la grabación se cancela. Pulsa el cuadrado rojo de la barra para guardar el video.
+Los PNG van a `$(xdg-user-dir PICTURES)/Capturas de pantalla/` y se copian al portapapeles. En modo **Editar**, Satty controla el guardado y la copia. Los MP4 van a `$(xdg-user-dir VIDEOS)/Grabaciones/`. Las dimensiones de video se ajustan a píxeles pares. Elige **Sistema** para la salida predeterminada, **Micrófono** para la entrada predeterminada o **Sistema + micrófono** para mezclar las dos fuentes. Cada apertura empieza en **Sin audio**. Si la fuente elegida no está disponible, la grabación se cancela. Pulsa el cuadrado rojo de la barra para guardar el video.
 
 Desde una terminal, `xiuhcoatl screenshot` funciona como **Impr Pant**. Abre el selector o detiene la grabación actual. `xiuhcoatl record selector` entra en Grabación. `xiuhcoatl recording` consulta el estado. `xiuhcoatl record stop` solo detiene el video que esté activo.
+
+### Pausa, privacidad e historial
+
+Pulsa el contador de la barra para pausar o reanudar. Un clic derecho abre los controles. La pausa cierra las fuentes de sonido y video. Al reanudar, el grabador verifica que la pantalla o la ventana sigan disponibles y comienza otro fragmento. Al detenerlo, FFmpeg une el video sin volver a comprimirlo y, si corresponde, codifica el sonido en AAC. Si falla el guardado, busca los fragmentos en la subcarpeta oculta `.xiuh-video-*` de Grabaciones.
+
+En **Ajustes → Grabación**, la privacidad oculta los avisos emergentes de Xiuhcóatl mientras se graba, durante la pausa y hasta terminar de guardar. Al acabar se conserva el ajuste previo de **No molestar**. Las ventanas abiertas, los avisos que una aplicación dibuje por su cuenta y el sonido del sistema que hayas elegido pueden quedar en el video.
+
+Abre **Super + B → Capturas** para examinar imágenes y videos de las carpetas DVG. Se reconocen archivos propios con nombre DVG y formato PNG o MP4. Puedes abrir, copiar, revelar en la carpeta, compartir o enviar a la papelera con confirmación. Usa Satty para las imágenes. Para video marca el inicio y el final en la barra o escribe los tiempos en minutos y segundos. **Guardar recorte** crea otra copia de al menos medio segundo. Mantén el panel abierto hasta que termine.
+
+En el escritorio activado también puedes usar el controlador de tu cuenta.
+
+```sh
+xiuhcoatl record-status
+xiuhcoatl record pause
+xiuhcoatl record resume
+xiuhcoatl record stop
+xiuhcoatl panel history
+```
+
+## Paneles de la versión 2.1
+
+- **Energía** muestra tiempo estimado, potencia, capacidad, salud y ciclos cuando el sistema los publica. Los perfiles disponibles dependen del hardware y del servicio activo. Puedes desactivar los avisos del 15 % y del 5 %.
+- **Teléfono** muestra equipos vinculados y accesibles por KDE Connect. Activa el complemento correspondiente en ambos extremos. Para enviar desde Tanatl, copia un solo archivo local, elige el equipo y confirma el envío. Para explorar carpetas, concede acceso desde el teléfono. El botón de portapapeles comparte el contenido actual. El timbre también pide confirmación.
+- **Pantallas** permite ensayar resolución, frecuencia, escala, posición y duplicación. Al aplicar se inicia una cuenta de 20 segundos. El proceso de vigilancia puede restaurar la configuración aunque cierres el panel. Al confirmar, el perfil se guarda para ese conjunto de pantallas. Termina la grabación antes de cambiar su disposición.
+- **Apariencia** ajusta paleta, opacidad, tamaño del dock, posición del reloj y orden de los indicadores. El reposo reduce el movimiento al 18 % o menos sin cargador. Los estados de Órbita y el reposo se pueden desactivar por separado.
+- **Actualizaciones** consulta el informe de DVG Software. Con la comprobación automática activa se consulta al iniciar con conexión y cada seis horas. Se reutilizan resultados recientes. La consulta no instala paquetes. **Novedades DVG** permite revisar los cambios por paquete.
+- **Música** muestra los controles que el reproductor publique mediante MPRIS. Si Waydroid publica el acceso de DISAYLIX o Subsonic Player, también puedes abrirlo aquí.
+
+### Integraciones de Órbita
+
+El escritorio usa los avisos de dictado de Jarvis que llegan desde Waydroid y los títulos de transferencia completada de Tanatl. También admite eventos locales. Cada comando comunica un estado, sin transcripciones, rutas ni datos del teléfono.
+
+```sh
+xiuhcoatl orbit listening
+xiuhcoatl orbit thinking
+xiuhcoatl orbit idle
+xiuhcoatl orbit transfer
+```
+
+El dorado indica escucha y el azul indica procesamiento. Usa `idle` al terminar. La transferencia activa el verde durante unos segundos. La grabación tiene prioridad en carmín y la pausa en ámbar. El evento `transfer` requiere un aviso compatible o una aplicación que invoque el controlador. El paquete de escritorio no modifica las otras aplicaciones.
 
 ## Compilar y ensayar
 
@@ -123,7 +166,7 @@ tests/sesion.sh build/dvg-orbita
 
 Si dispones de la configuración original de 1.1.2, puedes comprobar también la transición de todos sus módulos y la restitución de sus atajos con `tests/sesion.sh build/dvg-orbita "" /etc/skel/.config/hypr`. La prueba valida la copia dentro del directorio temporal y sustituye el arranque del panel anterior por una orden vacía.
 
-La prueba usa un directorio temporal, un bus privado, un monitor virtual y dos arranques de Hyprland. Comprueba el inicio automático, las 91 combinaciones, los 14 paneles, la apertura y cancelación del selector, una ventana de prueba, el regreso desde Inicio, las notificaciones y la reversión. El entorno aislado omite los servicios de acceso a cuentas, el agente de autorización y los cambios de hardware. La prueba no autentica al usuario ni suspende el equipo.
+La prueba usa un directorio temporal, un bus privado, un monitor virtual y dos arranques de Hyprland. Comprueba el inicio automático, las 91 combinaciones, los 21 paneles, la apertura y cancelación del selector, la pausa y reanudación de un video, su guardado con **Impr Pant** y la miniatura del historial, una ventana de prueba, el regreso desde Inicio, las notificaciones y la reversión. El entorno aislado omite los servicios de acceso a cuentas, el agente de autorización y los cambios de hardware. La prueba no autentica al usuario ni suspende el equipo.
 
 ## Migrar la instalación DVG 1.x compatible
 
@@ -145,7 +188,8 @@ python3 -B instalar.py --quitar
 
 ### Datos de usuario
 
-- `~/.config/xiuhcoatl/preferencias.json` guarda fondo, reloj, segundos, barra, temperatura y opciones de sesión.
+- `~/.config/xiuhcoatl/preferencias.json` guarda fondo, reloj, segundos, barra, temperatura, apariencia y opciones de sesión.
+- `~/.config/xiuhcoatl/pantallas.json` guarda las distribuciones confirmadas. `~/.cache/xiuhcoatl/` contiene las miniaturas locales y el último informe de actualizaciones.
 - `~/.config/dvg-orbita/preferencias.json` se crea al editar Inicio, favoritas, movimiento, forma, luz, tema o destino de la esfera.
 - `~/.local/state/xiuhcoatl/` contiene el inventario, respaldos y registros locales. Evita publicar esta carpeta.
 - Si el perfil anterior tenía una ubicación, la migración guarda solo latitud y longitud redondeadas a un decimal en `~/.config/xiuhcoatl/zona.json`. Mientras la temperatura esté activa se consultan esos dos valores en [Open-Meteo](https://open-meteo.com/en/docs) cada 15 minutos. La opción se puede apagar en Ajustes.

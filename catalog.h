@@ -26,6 +26,7 @@ class Catalog final : public QObject {
     Q_PROPERTY(bool moving READ moving NOTIFY designChanged)
     Q_PROPERTY(bool themed READ themed NOTIFY designChanged)
     Q_PROPERTY(QVariantMap meters READ meters NOTIFY metersChanged)
+    Q_PROPERTY(QVariantMap appearance READ appearance NOTIFY appearanceChanged)
     Q_PROPERTY(bool preview READ preview CONSTANT)
     Q_PROPERTY(bool gpu READ gpu NOTIFY gpuChanged)
   public:
@@ -48,6 +49,7 @@ class Catalog final : public QObject {
     QString preferencesFile() const { return configPath(); }
     QVariantMap target() const;
     QVariantMap meters() const { return m_meters; }
+    QVariantMap appearance() const { return m_appearance; }
     QString iconFor(const QString& id) const;
     Q_INVOKABLE QVariantList matches(int tab, const QString& query) const;
     Q_INVOKABLE bool pinned(const QString& key) const { return m_pins.contains(key); }
@@ -63,6 +65,7 @@ class Catalog final : public QObject {
     void designChanged();
     void targetChanged();
     void metersChanged();
+    void appearanceChanged();
     void gpuChanged();
     void notice(QString message);
     void activated();
@@ -79,7 +82,7 @@ class Catalog final : public QObject {
     QString m_target;
     int m_shape = 0, m_tint = 0;
     bool m_moving = true, m_themed = true, m_preview = false, m_gpu = true, m_damaged = false;
-    QVariantMap m_meters;
+    QVariantMap m_meters, m_appearance;
     QTimer m_timer;
 };
 

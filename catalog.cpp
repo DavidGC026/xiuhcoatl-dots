@@ -3,6 +3,7 @@
 #include <QCollator>
 #include <QDir>
 #include <QFile>
+#include <QFileSystemWatcher>
 #include <QIcon>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -96,6 +97,28 @@ Catalog::Catalog(bool preview, bool gpu, QObject* parent)
     m_timer.setTimerType(Qt::CoarseTimer);
     connect(&m_timer, &QTimer::timeout, this, &Catalog::sample);
     m_timer.start(5000);
+    // The shell publishes only the style and a short-lived activity enum.
+    // Watch the directory because atomic writes replace the file's inode.
+    const auto session = QFileInfo(qEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE")).fileName();
+    const auto runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    if (!m_preview && !session.isEmpty() && !runtime.isEmpty()) {
+        const auto dir = runtime + "/xiuhcoatl/" + session;
+        const auto path = dir + "/orbita.json";
+        auto sync = [this, path]() {
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly))
+                return;
+            auto obj = QJsonDocument::fromJson(file.read(1024)).object();
+            if (obj.isEmpty() || obj.toVariantMap() == m_appearance)
+                return;
+            m_appearance = obj.toVariantMap();
+            Q_EMIT appearanceChanged();
+        };
+        auto* watcher = new QFileSystemWatcher(this);
+        watcher->addPath(dir);
+        connect(watcher, &QFileSystemWatcher::directoryChanged, this, sync);
+        sync();
+    }
 }
 void Catalog::enumerate() {
     auto mapping = QJsonDocument::fromJson(readData(":/assets/apps.json")).object();

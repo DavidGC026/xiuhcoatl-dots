@@ -7,7 +7,9 @@ PanelWindow {
     required property var monitor
     readonly property bool busy:(monitor?.activeWorkspace?.toplevels?.values?.length || 0)>0
     readonly property bool open:!busy || up
-    readonly property real u:Math.min(1.13,Math.max(.65,Math.min(screen.width/1920,screen.height/1200)))
+    readonly property real u:Math.min(Math.max(.75,Math.min(1.25,Hub.options.dockSize/100))
+                                     *Math.min(1.13,Math.max(.65,Math.min(screen.width/1920,screen.height/1200))),
+                                     Math.max(.44,(screen.width-12)/409))
     property bool up:false
     visible:Hub.options.dock
     WlrLayershell.namespace:"xiuhcoatl-dock"
@@ -42,7 +44,7 @@ PanelWindow {
         scale:dock.u
         transformOrigin:Item.Bottom
         radius:29
-        color:"#f9120b0f";border.color:"#955c39";border.width:1
+        color:Qt.alpha("#120b0f",Hub.alpha);border.color:Qt.alpha(Hub.gold,.58);border.width:1
         Rectangle {anchors.fill:parent; anchors.margins:4;radius:26;color:"transparent";border.color:"#473022"}
         Row {
             anchors.centerIn:parent;spacing:8
@@ -74,8 +76,8 @@ PanelWindow {
                         Rectangle {
                             visible:item.button; anchors.fill:parent; radius:28
                             gradient:Gradient {
-                                GradientStop {position:0;color:"#ffde96"}
-                                GradientStop {position:1;color:"#e5a848"}
+                                GradientStop {position:0;color:Qt.lighter(Hub.gold,1.07)}
+                                GradientStop {position:1;color:Qt.darker(Hub.gold,1.22)}
                             }
                             Glyph {name:"grid";solid:true;ink:Hub.ink;anchors.centerIn:parent; width:30;height:width}
                         }

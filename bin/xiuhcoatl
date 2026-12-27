@@ -6,6 +6,7 @@ from __future__ import annotations
 import contextlib
 import fcntl
 import json
+import importlib
 import os
 import re
 import signal
@@ -20,6 +21,9 @@ HOME = Path.home()
 CONFIG = Path(os.getenv("XDG_CONFIG_HOME", HOME / ".config")) / "xiuhcoatl"
 SHELL = CONFIG / "shell/shell.qml"
 THIS = Path(__file__).absolute()
+sys.dont_write_bytecode = True
+LIB = HOME / ".local/lib/xiuhcoatl" if THIS == HOME / ".local/bin/xiuhcoatl" else THIS.parent
+sys.path.insert(0, str(LIB))
 # In both the optional package and the activated profile, the worker and the
 # matching Qt executable live together. Never run a different user's build.
 ORBITA = THIS.with_name("dvg-orbita")
@@ -34,7 +38,8 @@ RT = (
 QT = Path("/usr/lib/libQt6Core.so.6").resolve().name.removeprefix("libQt6Core.so.")
 LOCAL_QS = HOME / ".local/lib/xiuhcoatl" / ("quickshell-qt" + QT)
 QS = [str(LOCAL_QS) if os.access(LOCAL_QS, os.X_OK) else "qs", "-p", str(SHELL)]
-PAGES = "system settings calendar music network bluetooth volume notifications shortcuts wallpaper clipboard power clocks windows".split()
+PAGES = "system settings calendar music network bluetooth volume notifications shortcuts wallpaper clipboard power clocks windows energy history phone displays appearance updates recorder".split()
+SERVICES = {"energy", "history", "phone", "displays", "updates"}
 HELP = (
     """Xiuhcóatl · DVG OS
   inicio                  mostrar Inicio / volver al espacio de trabajo
@@ -47,7 +52,8 @@ HELP = (
   brightness raise|lower|1..100
   screenshot                abrir el selector o detener la grabación (Impr Pant)
   screenshot [--full|--window|--screen] [--video] [--edit] | color
-  record pantalla|region|ventana|selector|stop
+  record pantalla|region|ventana|selector|pause|resume|stop
+  orbit listening|thinking|idle|transfer
   estado | reload | start
 """
 )
@@ -112,12 +118,23 @@ def session_pid():
         return None
 
 
+def compositor_alive():
+    """A socket inode alone may survive a compositor crash."""
+    directory = RT.parents[1] / "hypr" / RT.name
+    try:
+        pid = int((directory / "hyprland.lock").read_text().splitlines()[0])
+        return (pid > 0 and (Path("/proc") / str(pid) / "cmdline").read_bytes() != b""
+                and (directory / ".socket.sock").is_socket()
+                and (directory / ".socket2.sock").is_socket())
+    except (OSError, ValueError, IndexError):
+        return False
+
+
 def session():
     """Run one set of processes per compositor. Never manage an unrelated session."""
     if not os.environ.get("WAYLAND_DISPLAY") or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         raise RuntimeError("Se necesita una sesión de Hyprland.")
-    event = RT.parents[1] / "hypr" / RT.name / ".socket2.sock"
-    if not event.is_socket():
+    if not compositor_alive():
         raise RuntimeError("Hyprland no respondió.")
     running = True
     restart = set()
@@ -168,7 +185,7 @@ def session():
             child.wait(2)
 
     try:
-        while running and event.is_socket():
+        while running and compositor_alive():
             for name, cmd in commands.items():
                 if name in restart:
                     restart.discard(name)
@@ -533,6 +550,8 @@ def picker():
 def active_recording():
     try:
         item = json.loads((RT / "grabar.json").read_text())
+        if item.get("worker"):
+            return item if proc_matches(item["pid"], THIS, "record-worker") else None
         exe = ORBITA if item.get("window") else "wf-recorder"
         if proc_matches(item["pid"], exe, item["dest"]):
             return item
@@ -545,7 +564,7 @@ def recording_indicator(enabled):
     if not SHELL.is_file():
         return
     with contextlib.suppress(OSError, sp.SubprocessError):
-        ctl("recording", "true" if enabled else "false", timeout=2, check=False)
+        ctl("capture", json.dumps(record_status(enabled)), timeout=2, check=False)
 
 
 def audio_input(mode):
@@ -572,6 +591,8 @@ def recording_args(mode, output, rect, window, audio, path):
             raise CaptureProblem("La ventana ya no está disponible.")
         return [str(ORBITA), "--grabar-ventana", window, path, audio]
     args = ["wf-recorder", "-o", output["name"], "-x", "yuv420p"]
+    if path.endswith(".mkv"):
+        args += ["-c", "libx264", "-p", "preset=veryfast", "-p", "bf=0", "-r", "30", "--no-damage"]
     if mode == "region":
         x, y, w, h = rect
         if not (x >= 0 and y >= 0 and w >= 2 and h >= 2 and x + w <= output["width"] and y + h <= output["height"]):
@@ -590,54 +611,40 @@ def begin_recording(mode, output, rect=(), window="", audio="off"):
     # Hand the lock to the worker, closing the gap between confirming the
     # selection and the new Python process starting up.
     with guard("grabar", True) as lock:
+        if (RT / "pantallas.json").exists():
+            raise CaptureProblem("Confirma o revierte el cambio de pantalla antes de grabar.")
         fd = lock.fileno()
         spawn(str(THIS), "record-worker", json.dumps(job), str(fd), pass_fds=(fd,))
 
 
 def run_recording(job, lock_fd):
-    state = RT / "grabar.json"
-    if lock_fd < 3 or not os.path.samefile(lock_fd, RT / "grabar.lock"):
-        raise ValueError("Invalid recording lock")
-    with os.fdopen(lock_fd, "a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        if active_recording():
-            return
-        # Let the selector disappear before requesting a stream. Keep the
-        # recording lock so an immediate Print waits for the encoder's PID.
-        time.sleep(0.12)
-        outputs = capture_outputs(hypr("monitors"), hypr("clients"))
-        output = next((m for m in outputs if m["name"] == job["name"]), None)
-        if not output:
-            raise CaptureProblem("La pantalla seleccionada se desconectó.")
-        audio = audio_input(job["audio"])
-        path = folder("VIDEOS", "Grabaciones").with_suffix(".mp4")
-        args = recording_args(job["mode"], output, job["rect"], job["window"], audio, str(path))
-        child = spawn(*args)
-        try:
-            time.sleep(.28)
-            if child.poll() is not None:
-                if path.exists() and not path.stat().st_size:
-                    path.unlink()
-                raise CaptureProblem("No se pudo iniciar la grabación. Vuelve a seleccionar el área.")
-            save(state, json.dumps(dict(pid=child.pid, dest=str(path), window=bool(job["window"]))))
-            recording_indicator(True)
-        except BaseException:
-            if child.poll() is None:
-                child.send_signal(signal.SIGINT)
-            raise
-    # Reap crashed or closed sources as well as deliberate stops. The indicator
-    # belongs to this job only, even if a new recording starts immediately.
-    rc = child.wait()
+    from xiuh.recording import Session
+    Session(sys.modules[__name__], job).run(lock_fd)
+
+
+def record_status(item):
+    if not item:
+        return {}
+    elapsed = item.get("elapsed", 0)
+    if item.get("phase") == "recording":
+        elapsed += max(0, time.monotonic() - item["start"])
+    return dict(phase=item.get("phase", "recording"), elapsed=round(elapsed, 3),
+                audio=item.get("audio", "off"), mode=item.get("mode", "screen"))
+
+
+def control_recording(mode):
     with guard("grabar", True):
-        if state.exists() and json.loads(state.read_text()).get("pid") == child.pid:
-            state.unlink(missing_ok=True)
-            recording_indicator(False)
-    if path.is_file() and path.stat().st_size and rc in (0, 130, -signal.SIGINT):
-        notify("Grabación guardada", path.name)
-    else:
-        if path.exists() and not path.stat().st_size:
-            path.unlink()
-        notify("Grabación interrumpida", "Comprueba el archivo en Grabaciones.")
+        item = active_recording()
+        if not item or not item.get("worker"):
+            return
+        if mode == "pause" and item["phase"] == "recording":
+            sig = signal.SIGUSR1
+        elif mode == "resume" and item["phase"] == "paused":
+            sig = signal.SIGUSR2
+        else:
+            return
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(item["pid"], sig)
 
 
 def stop_recording(*, reset_idle=False):
@@ -656,6 +663,8 @@ def stop_recording(*, reset_idle=False):
 
 
 def record(mode):
+    if mode in ("pause", "resume"):
+        return control_recording(mode)
     if stop_recording(reset_idle=mode == "stop") or mode == "stop":
         return
     if mode == "pantalla":
@@ -717,8 +726,26 @@ def main(args):
     if cmd == "start":
         with guard("sesion"):
             session()
+    elif cmd in SERVICES:
+        try:
+            service = importlib.import_module("xiuh." + cmd)
+            if cmd == "displays" and arg in ("try", "restore"):
+                # Only a live worker blocks a mode switch. A stale file from a
+                # previous crash must not disable monitor controls.
+                with guard("grabar", True):
+                    result = service.handle(args[1:], recording=bool(active_recording()))
+            else:
+                result = service.handle(args[1:])
+        except ValueError as err:
+            result = {"error": str(err)}
+        except (OSError, RuntimeError, sp.SubprocessError, KeyError, IndexError, TypeError):
+            result = {"error": "No se pudo completar la operación. Revisa la conexión y los permisos."}
+        if (cmd, arg) == ("phone", "pick") and result:
+            notify("Teléfono", result.get("error") or result.get("message", ""))
+        else:
+            print(json.dumps(result))
     elif cmd == "estado":
-        print("Xiuhcóatl 2.0.1 ·", ctl("estado"), "·", out(str(ORBITA), "--estado-inicio"))
+        print("Xiuhcóatl 2.1.0 ·", ctl("estado"), "·", out(str(ORBITA), "--estado-inicio"))
     elif cmd in ("stop", "reload"):
         pid = session_pid()
         if cmd == "reload":
@@ -737,6 +764,10 @@ def main(args):
         ctl("toggle", arg)
     elif cmd in ("awake", "dnd", "autohide"):
         ctl("option", cmd)
+    elif cmd == "record-status":
+        print(json.dumps(record_status(active_recording())))
+    elif cmd == "orbit" and arg in ("listening", "thinking", "idle", "transfer"):
+        ctl("activity", arg)
     elif cmd == "recording":
         print("true" if active_recording() else "false")
     elif cmd == "record-worker":

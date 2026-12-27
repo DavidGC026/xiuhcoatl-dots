@@ -6,19 +6,19 @@
 
 <p align="center"><strong>El escritorio de DVG OS para Hyprland</strong></p>
 
-**Xiuhcóatl 2.0.1** reúne la barra, el reloj, el dock y el escritorio Órbita. El nuevo selector permite capturar imágenes y grabar videos con el teclado o el ratón, incluso por VNC.
+**Xiuhcóatl 2.1.0** reúne el escritorio Órbita, la barra y el centro de control de DVG OS. Pulsa **Impr Pant** para capturar o grabar, **Super + B** para ver las herramientas y **Super + H** para personalizar el escritorio.
 
 ![Inicio de Xiuhcóatl con la taberna DVG, la esfera carmín, seis aplicaciones y los indicadores de memoria y almacenamiento](docs/Inicio.png)
 
 ## Capturas y grabaciones
 
-En el escritorio 2.0.1, pulsa **Impr Pant** o abre la cámara del centro de control. Alterna entre **Captura** (C) y **Grabación** (G) sin perder el encuadre. El marco dorado indica una foto y el carmín indica video.
+Pulsa **Impr Pant** o abre la cámara del centro de control. Alterna entre **Captura** (C) y **Grabación** (G) sin perder el encuadre. El marco dorado indica una foto y el carmín indica video.
 
 ![Selector DVG con los controles de Captura, Grabación, edición y audio](docs/Selector-DVG.png)
 
 | Recorte · R | Pantalla completa · P | Ventana · V |
 | :---: | :---: | :---: |
-| [![Un marco dorado delimita la esfera de Órbita y muestra sus medidas](docs/Recorte.jpg)](docs/Recorte.jpg) | [![El borde carmín rodea el monitor y se muestran las tres opciones de audio](docs/Pantalla.jpg)](docs/Pantalla.jpg) | [![La ventana del cajón de aplicaciones queda seleccionada sobre el escritorio atenuado](docs/Ventana.jpg)](docs/Ventana.jpg) |
+| [![Un marco dorado delimita la esfera de Órbita y muestra sus medidas](docs/Recorte.jpg)](docs/Recorte.jpg) | [![El borde carmín rodea el monitor y se muestran las cuatro opciones de audio](docs/Pantalla.jpg)](docs/Pantalla.jpg) | [![La ventana del cajón de aplicaciones queda seleccionada sobre el escritorio atenuado](docs/Ventana.jpg)](docs/Ventana.jpg) |
 | Arrastra para marcar una zona. Ajusta los bordes o mueve el centro. | Lleva el puntero al monitor que quieres capturar. | Elige una aplicación con un clic o con **Tab**. El video la sigue si la mueves. |
 
 Pulsa una imagen para ampliarla. Puedes comparar el [recorte de la esfera en PNG](docs/Orbita.png) con [cuatro segundos de video en MP4](docs/Orbita.mp4), ambos de 362 × 362 píxeles.
@@ -26,9 +26,39 @@ Pulsa una imagen para ampliarla. Puedes comparar el [recorte de la esfera en PNG
 **Espacio** mueve la barra arriba o abajo. **Intro** confirma y **Esc** cancela.
 
 - **Captura** guarda un PNG y lo copia al portapapeles. Activa **Editar** para abrirlo en Satty antes de guardar.
-- **Grabación** empieza sin audio. Puedes elegir **Sistema** o **Micrófono** antes de grabar. Pulsa **Impr Pant** de nuevo para detener el video y guardar el MP4. También puedes usar el cuadrado rojo de la barra superior o **Super + Alt + R**.
+- **Grabación** empieza sin audio. Elige **Sistema**, **Micrófono** o **Sistema + micrófono** si quieres sonido. El contador de la barra pausa o reanuda el video y el audio juntos. Pulsa **Impr Pant** de nuevo para guardar el MP4, incluso durante una pausa. También sirven el cuadrado rojo y **Super + Alt + R**.
+- **Privacidad al grabar** oculta los avisos emergentes de Xiuhcóatl hasta que se guarda el video. Puedes cambiarlo en **Ajustes → Grabación**.
+- **Super + B → Capturas** abre la galería. Filtra las fotos y los videos, edita un PNG, recorta una copia del MP4 o comparte un archivo con tu teléfono.
 
 [Ver todos los atajos y las carpetas de destino](LEEME.md#capturas-y-grabaciones).
+
+| Historial de capturas | Recorte de video |
+| :---: | :---: |
+| [![Galería de fotos y videos con duración y tamaño](docs/Historial.png)](docs/Historial.png) | [![Editor con inicio y fin ajustables y botón para guardar otro MP4](docs/Editor.png)](docs/Editor.png) |
+
+## Órbita en actividad
+
+[![La esfera cambia a dorado al escuchar, azul al procesar, carmín al grabar, ámbar en pausa y verde al terminar una transferencia](docs/Estados.jpg)](docs/Estados-Orbita.mp4)
+
+[Ver la demostración de Órbita en MP4](docs/Estados-Orbita.mp4) · [Abrir los controles de apariencia](docs/Controles.png)
+
+Las señales de Jarvis dependen de los avisos de dictado que Waydroid entregue al escritorio. La señal verde requiere que la aplicación comunique el fin de la transferencia. El conector para las copias internas de Tanatl se prueba por separado. Puedes apagar los estados o reducir el movimiento con poca batería en **Ajustes → Apariencia**.
+
+## Centro de control
+
+| Energía | Pantallas |
+| :---: | :---: |
+| [![Centro de energía de la sesión de prueba con potencia, ciclos y perfiles](docs/Energia.png)](docs/Energia.png) | [![Dos monitores virtuales con la segunda pantalla encima de la primera](docs/Pantallas.png)](docs/Pantallas.png) |
+
+- Pulsa la **batería** para ver el tiempo estimado, los vatios, la salud, los ciclos y los perfiles que admita el equipo. Los avisos se activan al bajar al 15 % y al 5 %.
+- **Pantallas** ajusta resolución, frecuencia, escala, posición y duplicación. Si no confirmas el cambio en 20 segundos, se recupera la disposición anterior.
+- **Teléfono** usa KDE Connect para compartir archivos, enviar el portapapeles, hacer sonar el móvil o abrir sus carpetas en Tanatl. Los dos equipos deben estar vinculados y disponibles.
+- **Actualizaciones** muestra los paquetes pendientes y las novedades de DVG OS. La instalación se realiza desde DVG Software.
+- **Música** controla reproductores MPRIS y permite abrir DISAYLIX o Subsonic Player cuando está instalado.
+
+![Escritorio con el tema azul, el reloj a la izquierda y los indicadores de almacenamiento y memoria intercambiados](docs/Apariencia.jpg)
+
+En **Super + H → Apariencia** elige DVG, Ámbar, Azul, Jade o Amatista. Ajusta la opacidad, cambia el tamaño del dock o intercambia la posición de los indicadores y los accesos directos.
 
 ## Probar las capturas en DVG OS
 
@@ -39,6 +69,8 @@ sudo pacman -S --needed xiuhcoatl-v2
 ```
 
 En Hyprland, abre **Capturas DVG** desde el menú de aplicaciones o ejecuta `xiuhcoatl-v2 --captura`. Para detener la grabación, vuelve a abrir la aplicación. La instalación conserva tus atajos y el escritorio activo.
+
+Si ya usas el perfil v2, ejecuta `xiuhcoatl-v2 --activar` desde Hyprland con tu usuario después de actualizar el paquete para incorporar los cambios.
 
 Para ver Órbita en una ventana, ejecuta `xiuhcoatl-v2 --vista-previa`. Consulta la [guía del paquete](LEEME.md#paquete-opcional-en-dvg-os) antes de activar el escritorio completo o volver al perfil anterior.
 

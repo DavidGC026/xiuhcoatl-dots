@@ -9,6 +9,13 @@ PanelWindow {
     readonly property string page:Hub.page
     readonly property var routes:({
         system:["Centro de control","Control.qml"],
+        energy:["Centro de energía","Energy.qml"],
+        history:["Capturas y videos","History.qml"],
+        updates:["Actualizaciones","Updates.qml"],
+        phone:["Teléfono","Phone.qml"],
+        displays:["Pantallas","Displays.qml"],
+        appearance:["Apariencia","Appearance.qml"],
+        recorder:["Grabación","Recorder.qml"],
         settings:["Ajustes de escritorio","SettingsPage.qml"],
         wallpaper:["Fondos","Walls.qml"],
         clocks:["Reloj","Clocks.qml"],
@@ -43,18 +50,18 @@ PanelWindow {
         Rectangle {
             id:card
             readonly property bool center:win.page==="calendar" || win.page==="power" || win.page==="windows"
-            readonly property bool wide:win.page==="shortcuts" || win.page==="wallpaper" || win.page==="windows"
+            readonly property bool wide:["shortcuts","wallpaper","windows","displays","history","updates","appearance"].includes(win.page)
             width:Math.min(win.width-26,wide?610:456)
             height:Math.min(win.height-85,118+(section.item?.implicitHeight || 0))
             x: center ? Math.round((root.width-width)*.5) : win.width-width-16
             y:win.page==="power"||win.page==="windows"?Math.round((win.height-height)*.5):60
             color:Hub.paper
             gradient:Gradient {
-                GradientStop {position:0;color:"#261115"}
-                GradientStop {position:.29;color:"#150c10"}
-                GradientStop {position:1;color:"#110a0e"}
+                GradientStop {position:0;color:Qt.alpha(Qt.tint("#160f14",Qt.alpha(Hub.red,.087)),Hub.alpha)}
+                GradientStop {position:.29;color:Qt.alpha("#150c10",Hub.alpha)}
+                GradientStop {position:1;color:Qt.alpha("#110a0e",Hub.alpha)}
             }
-            radius:25;border.width:1;border.color:"#916035"
+            radius:25;border.width:1;border.color:Qt.alpha(Hub.gold,.53)
             MouseArea {anchors.fill:parent;acceptedButtons:Qt.AllButtons}
             Item {
                 x:22;y:16;width:parent.width-44;height:62

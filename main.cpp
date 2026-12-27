@@ -130,7 +130,7 @@ class ReleaseFilter final : public QObject {
 
 int main(int argc, char** argv) {
     QCoreApplication::setApplicationName("dvg-orbita");
-    QCoreApplication::setApplicationVersion("2.0.1");
+    QCoreApplication::setApplicationVersion("2.1.0");
     if (argc >= 2 && QString::fromLocal8Bit(argv[1]) == "--grabar-ventana") {
         QCoreApplication core(argc, argv);
         return recordWindow(core.arguments().mid(2));

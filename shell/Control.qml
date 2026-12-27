@@ -22,8 +22,8 @@ Column {
         }
         LineItem {
             width:control.half;glyph:"moon";title:"No molestar"
-            active:Hub.options.dnd;showEnd:false;detail:active?"Avisos en silencio":"Recibir avisos"
-            onClicked:Hub.option("dnd")
+            active:Hub.quiet;showEnd:false;detail:Hub.isRecording&&Hub.options.privacy?"Durante el video":active?"Avisos en silencio":"Recibir avisos"
+            onClicked:if(Hub.isRecording && Hub.options.privacy) Hub.sub("recorder"); else Hub.option("dnd")
         }
         LineItem {
             width:control.half; glyph:"coffee";title:"Siempre activo"
@@ -66,6 +66,16 @@ Column {
         LineItem {width:control.half; glyph:"sliders";title:"Ajustes";small:true;onClicked:Hub.sub("settings")}
     }
     Row {
+        spacing:10
+        LineItem {width:control.half;glyph:"history";title:"Capturas";small:true;onClicked:Hub.sub("history")}
+        LineItem {width:control.half;glyph:"phone";title:"Teléfono";small:true;onClicked:Hub.sub("phone")}
+    }
+    LineItem {
+        visible:Hub.isRecording;active:true;warning:!Hub.paused;glyph:Hub.paused?"pause":"record"
+        title:(Hub.paused?"En pausa":"Grabando")+"   ·   "+Hub.elapsed
+        detail:"Audio y privacidad de la grabación";onClicked:Hub.sub("recorder")
+    }
+    Row {
         id:tools
         width:parent.width;spacing:7
         component Tool:Chip {width:Math.floor((tools.width-35)/6);height:44}
@@ -98,10 +108,16 @@ Column {
             }
         }
     }
-    Caption {
-        visible:Hub.hasBattery
-        anchors.horizontalCenter:parent.horizontalCenter
-        text:"Batería al "+Hub.charge+"%"+(Hub.charging?"  ·  Cargando":"")
-        font.pixelSize:14; color:Hub.muted
+    Flow {
+        width:parent.width;spacing:7
+        Chip {
+            glyph:"bolt";text:Hub.hasBattery?Hub.charge+"%":"Energía"
+            tip:"Centro de energía";onClicked:Hub.sub("energy")
+        }
+        Chip {glyph:"monitor";text:"Pantallas";onClicked:Hub.sub("displays")}
+        Chip {
+            glyph:"updates";text:Hub.updateCount?String(Hub.updateCount):"DVG OS"
+            tip:"Actualizaciones";onClicked:Hub.sub("updates")
+        }
     }
 }

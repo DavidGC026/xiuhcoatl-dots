@@ -22,8 +22,8 @@ Rectangle {
     border.color: Qt.alpha(gold,over?.85:.42)
     gradient:Gradient {
         orientation:Gradient.Horizontal
-        GradientStop {position:0;color:Qt.tint("#ed120d10",Qt.alpha(card.deep,card.over?.13:.032))}
-        GradientStop {position:1;color:"#d90f0b0d"}
+        GradientStop {position:0;color:Qt.tint(Qt.alpha("#120d10",deck.appearance.alpha ?? .93),Qt.alpha(card.deep,card.over?.13:.032))}
+        GradientStop {position:1;color:Qt.alpha("#0f0b0d",Math.max(.60,(deck.appearance.alpha ?? .97)-.12))}
     }
     scale:hit.pressed?.981:over?1.018:1
     Behavior on scale {NumberAnimation{duration:135;easing.type:Easing.OutCubic}}

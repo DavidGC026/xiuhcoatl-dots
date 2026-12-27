@@ -18,8 +18,12 @@ Item {
         id: scene
         anchors.bottom:parent.bottom
         width:parent.width;height:parent.height*(deck.preview?.5:1)
-        property color gold:["#ffd881","#ffca70","#72eaff","#66f7cb","#e6aaff"][deck.tint]
-        property color deep:["#e31334","#ff4412","#145bfd","#009792","#7d24fb"][deck.tint]
+        readonly property int theme:Math.min(4,Math.max(0,deck.appearance.theme ?? deck.tint))
+        property color gold:["#ffd881","#ffb175","#88dcff","#7ce8bd","#d5b1ff"][theme]
+        property color deep:["#e31334","#ff4412","#145bfd","#009792","#7d24fb"][theme]
+        readonly property bool swap:!!deck.appearance.swap
+        readonly property bool flip:!!deck.appearance.flip
+        readonly property real lift:Math.max(0,(deck.appearance.dock ?? 100)-100)*.9*u
         readonly property bool slim:width<height*1.72
         readonly property real u:Math.min(width/(slim?1000:1655),height/600)
         readonly property real base:height-602*u
@@ -66,6 +70,7 @@ Item {
         Timer {id:toastTimer;interval:2250;onTriggered:scene.message=""}
         Connections {
             target:deck
+            function onAppearanceChanged(){updateMask.restart()}
             function onHomeChanged(){scene.dismiss();updateMask.restart()}
             function onTargetChanged(){updateMask.restart()}
             function onNotice(message){scene.toast(message)}
@@ -83,7 +88,7 @@ Item {
         Item {
             id:apps
             property real u:scene.u
-            x:scene.slim?scene.center-width-26*u:scene.center-scene.spread-width
+            x:scene.swap?scene.center+(scene.slim?26*u:scene.spread):scene.center-(scene.slim?26*u:scene.spread)-width
             y:scene.base+90*u
             width:426*u;height:354*u
             Repeater {
@@ -137,7 +142,7 @@ Item {
         Halo {
             visible:!scene.slim
             x:scene.center-width/2
-            y:scene.base+10*scene.u
+            y:scene.base+10*scene.u-scene.lift
             width:555*scene.u;height:514*scene.u
             gold:scene.gold;deep:scene.deep
         }
@@ -145,7 +150,7 @@ Item {
             id:sphere
             objectName:"homeSphere"
             x:scene.center-width/2
-            y:scene.base+79*u
+            y:scene.base+79*u-scene.lift
             width:357*u;height:width
             visible:!scene.slim
             u:scene.u;gold:scene.gold;deep:scene.deep
@@ -158,23 +163,24 @@ Item {
             u:scene.u;gold:scene.gold
             visible:!scene.slim
             anchors.horizontalCenter:parent.horizontalCenter
-            y:scene.base+448*u
+            y:scene.base+448*u-scene.lift
             height:44*u;width:Math.max(146*u,implicitWidth+12*u)
-            text:sphere.title.length>19?sphere.title.slice(0,18)+"…":sphere.title
+            text:sphere.activityText || (sphere.title.length>19?sphere.title.slice(0,18)+"…":sphere.title)
             size:18
-            glyph:deck.target.key?"voice":"sliders"
+            glyph:sphere.activity==="recording"?"record":sphere.activity==="paused"?"pause":sphere.activity==="transfer"?"check":deck.target.key?"voice":"sliders"
             color:hovered?Qt.tint("#1a0a0e",Qt.alpha(gold,.14)):"#ed130b0d"
             border.color:Qt.alpha(gold,.63)
             onTriggered:sphere.open()
         }
         Item {
             id:instruments
-            x:scene.slim?scene.center+26*scene.u:scene.center+scene.spread
+            x:scene.swap?scene.center-(scene.slim?26*scene.u:scene.spread)-width:scene.center+(scene.slim?26*scene.u:scene.spread)
             y:scene.base+116*scene.u
             width:423*scene.u;height:300*scene.u
             Instrument {
                 id:ram
                 objectName:"ram"
+                y:scene.flip?159*u:0
                 width:parent.width;height:141*u
                 title:"Memoria RAM";glyph:"chip";detail:deck.meters.ramText
                 value:deck.meters.ram
@@ -186,7 +192,7 @@ Item {
                 id:disk
                 objectName:"disk"
                 width:parent.width;height:141*u
-                y:159*u
+                y:scene.flip?0:159*u
                 title:"Almacenamiento";glyph:"disk";detail:deck.meters.diskText
                 value:deck.meters.disk
                 shortcut:"org.kde.filelight.desktop";destination:"Filelight"

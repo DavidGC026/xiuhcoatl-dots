@@ -15,18 +15,23 @@ LOCAL = Path.home() / ".local/bin/xiuhcoatl"
 STATE = Path.home() / ".local/state/xiuhcoatl/instalacion.json"
 
 
-def capture_command(stop):
+def capture_command(action):
     # When the full desktop is active its own controller owns the status
     # indicator, worker PIDs and stop shortcut. Otherwise stay inside the package.
     try:
+        version = json.loads(STATE.read_text())["version"]
         integrated = (LOCAL.is_file() and LOCAL.with_name("dvg-orbita").is_file()
-                      and json.loads(STATE.read_text())["version"] == "2.0.1")
+                      and version in ("2.0.1", "2.1.0"))
     except (OSError, ValueError, KeyError, TypeError):
         integrated = False
     cli = LOCAL if integrated else BIN / "xiuhcoatl"
     if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         raise SystemExit("Abre Capturas DVG en una sesión de Hyprland.")
-    if stop or subprocess.check_output([cli, "recording"], timeout=4).strip() == b"true":
+    if action in ("pause", "resume"):
+        if integrated and version == "2.0.1":
+            raise SystemExit("Activa Xiuhcóatl 2.1.0 para pausar y reanudar.")
+        return [cli, "record", action]
+    if action == "stop" or subprocess.check_output([cli, "recording"], timeout=4).strip() == b"true":
         return [cli, "record", "stop"]
     # Give the application menu time to disappear before freezing the monitor.
     time.sleep(0.3)
@@ -35,28 +40,31 @@ def capture_command(stop):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Xiuhcóatl 2.0.1 para Hyprland. Instalar el paquete conserva la sesión y el perfil de 1.x.",
+        description="Xiuhcóatl 2.1.0 para Hyprland. Instalar el paquete conserva la sesión y el perfil de 1.x.",
         epilog="Ejecuta --quitar antes de desinstalar el paquete si activaste el perfil y quieres volver al anterior.",
         allow_abbrev=False,
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--captura", action="store_true", help="abrir Capturas DVG o detener la grabación actual")
+    group.add_argument("--pausar", action="store_true", help="pausar el video y el audio")
+    group.add_argument("--reanudar", action="store_true", help="continuar el mismo video")
     group.add_argument("--detener", action="store_true", help="detener el video sin iniciar otro")
     group.add_argument("--vista-previa", action="store_true", help="probar Órbita en una ventana")
     group.add_argument("--exportar", metavar="CARPETA", help="exportar los archivos a un directorio nuevo")
     group.add_argument("--comprobar", action="store_true", help="validar las dependencias y la configuración Lua")
-    group.add_argument("--activar", action="store_true", help="respaldar el perfil compatible y cambiar a 2.0.1")
+    group.add_argument("--activar", action="store_true", help="respaldar el perfil compatible y cambiar a 2.1.0")
     group.add_argument("--estado", action="store_true", help="comprobar el escritorio activado")
     group.add_argument("--quitar", action="store_true", help="restaurar el perfil previo del usuario")
-    parser.add_argument("--version", action="version", version="Xiuhcóatl 2.0.1")
+    parser.add_argument("--version", action="version", version="Xiuhcóatl 2.1.0")
     args = parser.parse_args()
     if not any(vars(args).values()):
         parser.print_help()
         return
     if os.geteuid() == 0:
         parser.error("Ejecuta este comando con tu usuario de escritorio, sin sudo.")
-    if args.captura or args.detener:
-        cmd = capture_command(args.detener)
+    if args.captura or args.detener or args.pausar or args.reanudar:
+        action = "pause" if args.pausar else "resume" if args.reanudar else "stop" if args.detener else "open"
+        cmd = capture_command(action)
     elif args.vista_previa:
         cmd = [ORBIT, "--home-preview", "--size", "1280x800", "--fondo", ROOT / "fondos/taberna.png"]
     else:

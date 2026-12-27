@@ -30,6 +30,7 @@ CONF = HOME / ".config/xiuhcoatl"
 ORBIT = HOME / ".local/bin/dvg-orbita"
 CTL = HOME / ".local/bin/xiuhcoatl"
 ENGINES = HOME / ".local/lib/xiuhcoatl"
+MODULES = ENGINES / "xiuh"
 QT = Path("/usr/lib/libQt6Core.so.6").resolve().name.removeprefix("libQt6Core.so.")
 ENGINE = ENGINES / ("quickshell-qt" + QT)
 STATE = HOME / ".local/state/xiuhcoatl"
@@ -90,6 +91,7 @@ def safe_path(key):
         and (
             path in {ROOT, ORBIT, CTL, STATUS} or path in WALLS
             or (path.parent == ENGINES and path.name.startswith("quickshell-qt6."))
+            or (path.parent == MODULES and path.suffix == ".py")
             or path.is_relative_to(CONF)
             or path.is_relative_to(HYPR / "xiuhcoatl")
         ),
@@ -195,7 +197,7 @@ def preflight():
     )
     if not LAB:
         deps += (
-            "loginctl busctl hyprlock hypridle systemctl xdg-user-dir kitty satty wf-recorder magick ffmpeg pactl".split()
+            "loginctl busctl hyprlock hypridle systemctl xdg-user-dir kitty satty wf-recorder magick ffmpeg ffprobe pactl gio".split()
         )
         require(Path("/usr/lib/systemd/user/hyprpolkitagent.service").is_file(), "Falta hyprpolkitagent.")
         require(
@@ -209,6 +211,7 @@ def preflight():
         *(SRC / "hypr").glob("*.lua"),
         *(SRC / "shell").glob("*.qml"),
         SRC / "bin/xiuhcoatl",
+        *(SRC / "bin/xiuh").glob("*.py"),
         *(SRC.glob("*.cpp")),
         SRC / "hyprland.lua",
     ]:
@@ -242,6 +245,8 @@ def reload(previous=None, layout=None):
 
 def files(binary):
     entries = {ORBIT: binary, CTL: SRC / "bin/xiuhcoatl"}
+    for item in (SRC / "bin/xiuh").glob("*.py"):
+        entries[MODULES / item.name] = item
     for item in (SRC / "hypr").glob("*.lua"):
         entries[HYPR / "xiuhcoatl" / item.name] = item
     for item in (SRC / "shell").rglob("*"):
@@ -315,7 +320,7 @@ def restore(folder):
             write(path, original.read_bytes(), stat.S_IMODE(original.stat().st_mode))
         elif path.exists():
             path.unlink()
-    for path in (CONF / "shell/dock", CONF / "shell", CONF, HYPR / "xiuhcoatl"):
+    for path in (CONF / "shell/dock", CONF / "shell", CONF, MODULES, HYPR / "xiuhcoatl"):
         with contextlib.suppress(OSError):
             path.rmdir()
 
@@ -417,10 +422,15 @@ def install(binary, old, engine=None):
         check_managed(old)
         prior_keys = set(old["files"])
         next_keys = {relative(f) for f in entries}
-        require(
-            prior_keys <= next_keys and next_keys - prior_keys <= {relative(ENGINE)},
-            "Cambió el inventario de la versión.",
-        )
+        require(prior_keys <= next_keys, "Se retiraron archivos de la versión instalada.")
+        # New components never replace unmanaged files. Preserve the initial
+        # recovery snapshot, even after multiple feature upgrades.
+        for key in next_keys - prior_keys:
+            path = safe_path(key)
+            require(path.parent in (MODULES, CONF / "shell", ENGINES)
+                    and not os.path.lexists(path), "Se conservó el archivo sin inventario " + key)
+        if read([CTL, "recording"]) == "true":
+            raise RuntimeError("Termina la grabación antes de actualizar el escritorio.")
     else:
         allowed = {ROOT}
         if OLDSTATE.exists() and ORBIT.is_file():
@@ -498,7 +508,7 @@ def install(binary, old, engine=None):
         verify_new(remote)
         if not old:
             meta["archived"] = migracion.archive(folder)
-        meta.update({"version": "2.0.1", "files": {relative(p): fingerprint(p) for p in entries}})
+        meta.update({"version": "2.1.0", "files": {relative(p): fingerprint(p) for p in entries}})
         write_json(STATUS, meta)
         check_managed(meta)
         print("Xiuhcóatl instalado. Atajos activos", sum(bindings().values()))
@@ -531,19 +541,22 @@ def remove(old):
             (folder / "modulos-anteriores").is_dir() and not migracion.PROFILE.exists(),
             "No se pueden restablecer los módulos anteriores de forma segura.",
         )
-    added_engines = [safe_path(key) for key in old["files"] if key not in index]
+    additions = [safe_path(key) for key in old["files"] if key not in index]
     require(
-        all(path.parent == ENGINES for path in added_engines), "El inventario no coincide con el respaldo."
+        all(path.parent in (ENGINES, MODULES, CONF / "shell") for path in additions), "El inventario no coincide con el respaldo."
     )
-    safety = backup([safe_path(key) for key in index] + added_engines)
+    safety = backup([safe_path(key) for key in index] + additions)
     print("Respaldo de los cambios y las preferencias en", safety, flush=True)
     stop_new()
     try:
         migracion.unarchive(folder)
         restore(folder)
-        for engine in added_engines:
-            if fingerprint(engine) == old["files"][relative(engine)]:
-                engine.unlink()
+        for path in additions:
+            if fingerprint(path) == old["files"][relative(path)]:
+                path.unlink()
+        for path in (CONF / "shell", CONF, MODULES):
+            with contextlib.suppress(OSError):
+                path.rmdir()
         with contextlib.suppress(OSError):
             ENGINES.rmdir()
         if ROOT.exists():
