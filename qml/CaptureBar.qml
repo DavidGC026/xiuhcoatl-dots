@@ -16,6 +16,8 @@ Item {
     readonly property string hint:{
         if (help!=="") return help
         if (actionState.recording) return "Hay una grabación en curso"
+        if (video && view.valid && actionState.standalone)
+            return "Para detener el video, vuelve a abrir Capturas DVG"
         if (view.mode==="screen") return displayInfo.name+"   ·   "+view.dimensions+" px"
         if (view.mode==="window") {
             if (!view.windows.length) return "No hay ventanas visibles en este escritorio"

@@ -42,7 +42,8 @@ class SelectorTest : public QObject {
 #else
         auto state = std::make_unique<QQmlPropertyMap>();
 #endif
-        state->insert({{"monitor", "lab"},
+        state->insert({{"standalone", false},
+                       {"monitor", "lab"},
                        {"mode", "region"},
                        {"video", false},
                        {"edit", false},

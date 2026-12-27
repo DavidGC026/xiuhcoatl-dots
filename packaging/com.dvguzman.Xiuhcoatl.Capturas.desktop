@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Capturas DVG
+Comment=Capturar una imagen, grabar un video o detener la grabación
+Exec=xiuhcoatl-v2 --captura
+TryExec=xiuhcoatl-v2
+Icon=com.dvguzman.Xiuhcoatl.Capturas
+Terminal=false
+StartupNotify=false
+NotShowIn=KDE;GNOME;XFCE;
+Categories=Utility;
+Keywords=captura;recorte;grabación;ventana;capturar;pantalla;Xiuhcóatl;
+Actions=Detener;VistaPrevia;
+
+[Desktop Action Detener]
+Name=Detener grabación
+Exec=xiuhcoatl-v2 --detener
+
+[Desktop Action VistaPrevia]
+Name=Probar Órbita en una ventana
+Exec=xiuhcoatl-v2 --vista-previa
