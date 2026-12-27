@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "catalog.h"
+#include "capture.h"
 #include "home.h"
 #include "plasma.h"
 #include <LayerShellQt/Window>
@@ -129,7 +130,11 @@ class ReleaseFilter final : public QObject {
 
 int main(int argc, char** argv) {
     QCoreApplication::setApplicationName("dvg-orbita");
-    QCoreApplication::setApplicationVersion("2.0.0");
+    QCoreApplication::setApplicationVersion("2.0.1");
+    if (argc >= 2 && QString::fromLocal8Bit(argv[1]) == "--grabar-ventana") {
+        QCoreApplication core(argc, argv);
+        return recordWindow(core.arguments().mid(2));
+    }
     if (argc == 2) {
         const auto op = QString::fromLocal8Bit(argv[1]);
         if (op == "--inicio" || op == "--estado-inicio" || op == "--detener-inicio") {
@@ -156,6 +161,7 @@ int main(int argc, char** argv) {
          {"inicio", "Inicia el supervisor de escritorio de esta sesión."},
          {"estado-inicio", "Indica si Inicio está visible, cubierto o en espera."},
          {"detener-inicio", "Descarga la capa de Inicio de esta sesión."},
+         {"captura", "Selector interno de xiuhcoatl screenshot. Lee JSON desde la entrada estándar."},
          {"home-layer", "Crea los widgets sin interceptar el teclado.", "pantalla"},
          {"home-preview", "Vista de Inicio en una ventana sin ejecutar aplicaciones."},
          {"fondo", "Imagen local para la prueba de Inicio.", "ruta"},
@@ -163,6 +169,8 @@ int main(int argc, char** argv) {
          {"check", "Comprueba las entradas y cuenta los iconos disponibles."},
          {"list", "Imprime los resultados locales en formato JSON, sin abrir aplicaciones."}});
     p.process(app);
+    if (p.isSet("captura"))
+        return runCapture(app);
     bool preview = p.isSet("preview") || p.isSet("capture");
     bool diagnostic = p.isSet("list") || p.isSet("check");
     bool gpu = !p.isSet("static") && qgetenv("QT_QUICK_BACKEND") != "software" &&

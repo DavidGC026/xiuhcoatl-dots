@@ -180,7 +180,7 @@ PanelWindow {
                 visible:Hub.isRecording
                 glyph:"stop"; fill:true; solid:true; destructive:true
                 tip:"Detener grabación"
-                onClicked:Hub.run(["record","pantalla"])
+                onClicked:Hub.run(["record","stop"])
             }
             ItemButton {
                 visible:!!Hub.player && bar.normal

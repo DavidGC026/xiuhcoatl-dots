@@ -32,7 +32,7 @@ Column {
     LineItem {glyph:"keyboard";title:"Atajos de teclado";onClicked:Hub.sub("shortcuts")}
     LineItem {glyph:"sliders";title:"Centro de control";onClicked:Hub.toggle("system",Hub.sheetScreen)}
     Caption {
-        text:"DVG OS   ·   Xiuhcóatl 2.0.0"; color:Hub.muted; font.pixelSize:13; font.letterSpacing:1
+        text:"DVG OS   ·   Xiuhcóatl 2.0.1"; color:Hub.muted; font.pixelSize:13; font.letterSpacing:1
         anchors.horizontalCenter:parent.horizontalCenter;height:28
     }
 }

@@ -19,8 +19,10 @@ os.umask(0o077)
 HOME = Path.home()
 CONFIG = Path(os.getenv("XDG_CONFIG_HOME", HOME / ".config")) / "xiuhcoatl"
 SHELL = CONFIG / "shell/shell.qml"
-ORBITA = HOME / ".local/bin/dvg-orbita"
 THIS = Path(__file__).absolute()
+# In both the optional package and the activated profile, the worker and the
+# matching Qt executable live together. Never run a different user's build.
+ORBITA = THIS.with_name("dvg-orbita")
 LAB = os.getenv("XIUH_LAB") == "1"
 RT = (
     Path(os.getenv("XDG_RUNTIME_DIR", "/run/user/" + str(os.getuid())))
@@ -43,7 +45,8 @@ HELP = (
   lock | dnd | autohide | awake
   volume raise|lower|mute-toggle|mic-toggle|0..100
   brightness raise|lower|1..100
-  screenshot [--full] [--edit] | color | record pantalla|region
+  screenshot [--full|--window|--screen] [--video] [--edit] | color
+  record pantalla|region|ventana|selector|stop
   estado | reload | start
 """
 )
@@ -365,8 +368,8 @@ def idle(action):
         run(["systemctl", "suspend"], timeout=60)
 
 
-def select(point=False):
-    proc = run(["slurp"] + (["-p"] if point else []), timeout=None, check=False)
+def select_point():
+    proc = run(["slurp", "-p"], timeout=None, check=False)
     region = proc.stdout.decode().strip()
     if proc.returncode or not re.fullmatch(r"-?\d+,-?\d+ \d+x\d+", region):
         raise SystemExit(0)
@@ -379,22 +382,138 @@ def folder(kind, subdir):
     return dest / ("DVG-" + time.strftime("%Y%m%d-%H%M%S") + "-" + str(int(time.time_ns() % 1000000)))
 
 
-def screenshot(flags):
-    args = ["grim"]
-    if "--full" not in flags:
-        args += ["-g", select()]
+class CaptureProblem(RuntimeError):
+    """Short, safe explanation to display without printing application titles."""
+
+
+def picture(data, edit=False):
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise CaptureProblem("La pantalla no devolvió una imagen.")
     path = folder("PICTURES", "Capturas de pantalla").with_suffix(".png")
-    if "--edit" in flags:
-        data = run(args + ["-"], timeout=20).stdout
+    if edit:
         run(["satty", "--filename", "-", "--output-filename", str(path)], timeout=None, input=data)
-    else:
-        run(args + [str(path)], timeout=20)
-        run(["wl-copy", "--type", "image/png"], input=path.read_bytes())
-        notify("Captura copiada", path.name)
+        return
+    with path.open("xb") as handle:
+        handle.write(data)
+    try:
+        run(["wl-copy", "--type", "image/png"], input=data)
+    except (OSError, sp.SubprocessError):
+        notify("Captura guardada", path.name + " · No se pudo copiar al portapapeles.")
+        return
+    notify("Captura copiada", path.name)
+
+
+def capture_outputs(monitors, clients):
+    """Frame coordinates are logical and local to the output, including rotated displays."""
+    outputs = []
+    for monitor in monitors:
+        if monitor.get("disabled") or not monitor.get("dpmsStatus", True) or monitor.get("mirrorOf", "none") not in (None, "", "none"):
+            continue
+        scale = monitor["scale"]
+        w, h = monitor["width"], monitor["height"]
+        if monitor["transform"] % 2:
+            w, h = h, w
+        width, height = round(w / scale), round(h / scale)
+        windows = []
+        active = monitor["activeWorkspace"]["id"]
+        special = monitor.get("specialWorkspace", {}).get("id")
+        for c in clients:
+            wid = str(c.get("stableId") or "")
+            if not c.get("mapped") or c.get("hidden") or not c.get("visible", True) or not wid:
+                continue
+            # The panel's XWayland tray proxy is a transparent 100×100 toplevel.
+            if c.get("xwayland") and not c.get("class") and c.get("initialTitle") == "quickshell":
+                continue
+            ws = c.get("workspace", {}).get("id")
+            if not c.get("pinned") and ws != active and not (special and special == ws):
+                continue
+            left, top = c["at"][0] - monitor["x"], c["at"][1] - monitor["y"]
+            x, y = max(0, left), max(0, top)
+            right, bottom = min(width, left + c["size"][0]), min(height, top + c["size"][1])
+            if right <= x or bottom <= y:
+                continue
+            z = c.get("focusHistoryID", -1)
+            windows.append(dict(
+                id=wid, label=(c.get("class") or "Ventana").split(".")[-1][:35],
+                x=x, y=y, w=right-x, h=bottom-y, left=left, top=top,
+                width=c["size"][0], height=c["size"][1],
+                z=(ws != special, not c.get("floating"), z if z >= 0 else 100000),
+            ))
+        windows.sort(key=lambda win: win.pop("z"))
+        outputs.append(dict(name=monitor["name"], x=monitor["x"], y=monitor["y"],
+                            scale=scale, width=width, height=height, windows=windows))
+    if not outputs:
+        raise CaptureProblem("No hay pantallas disponibles.")
+    return outputs
+
+
+def focused(monitors, available=None):
+    if available is None:
+        available = capture_outputs(monitors, [])
+    focused_name = next((m["name"] for m in monitors if m.get("focused")), None)
+    return next((m["name"] for m in available if m["name"] == focused_name), available[0]["name"])
+
+
+def dismiss_selector():
+    pidfile = RT / "selector.pid"
+    if pidfile.exists():
+        with contextlib.suppress(ValueError, OSError):
+            pid = int(pidfile.read_text())
+            if proc_matches(pid, ORBITA, "--captura"):
+                os.kill(pid, signal.SIGTERM)
+                return True
+    return False
+
+
+def screenshot(flags):
+    # Repeating Print dismisses the existing layer instead of capturing its controls.
+    if dismiss_selector():
+        return
+    pidfile = RT / "selector.pid"
+    with guard("selector"):
+        if "--full" in flags:
+            data = run(["grim", "-"], timeout=20).stdout
+            request = dict(edit="--edit" in flags, video=False)
+        else:
+            monitors = hypr("monitors")
+            outputs = capture_outputs(monitors, hypr("clients"))
+            running = bool(active_recording())
+            options = dict(
+                mode="window" if "--window" in flags else "screen" if "--screen" in flags else "region",
+                monitor=focused(monitors, outputs), video="--video" in flags and not running,
+                recording=running, audio="off", edit="--edit" in flags,
+                standalone="--independent" in flags,
+            )
+            description = json.dumps(dict(options=options, outputs=outputs)).encode()
+            with sp.Popen([ORBITA, "--captura"], stdin=sp.PIPE, stdout=sp.PIPE) as proc:
+                try:
+                    save(pidfile, str(proc.pid))
+                    reply, _ = proc.communicate(description)
+                finally:
+                    pidfile.unlink(missing_ok=True)
+            if proc.returncode not in (0, -signal.SIGTERM):
+                raise CaptureProblem("No se pudo abrir el selector. Comprueba la pantalla y Grim.")
+            if not reply or proc.returncode:
+                return
+            header, _, data = reply.partition(b"\n")
+            request = json.loads(header)
+    if not request["video"]:
+        picture(data, request["edit"])
+        return
+    output = next(m for m in outputs if m["name"] == request["monitor"])
+    mode = request["mode"]
+    window = ""
+    if mode == "window":
+        if not 0 <= request["window"] < len(output["windows"]):
+            raise CaptureProblem("Selecciona una ventana visible.")
+        window = output["windows"][request["window"]]["id"]
+    # Let the compositor remove the layer before requesting a live video stream.
+    time.sleep(0.12)
+    begin_recording(mode, output, request["rect"], window, request["audio"])
 
 
 def picker():
-    point = select(True)
+    point = select_point()
     ppm = run(["grim", "-g", point, "-t", "ppm", "-"]).stdout
     value = out("magick", "ppm:-", "-depth", "8", "-format", "%[hex:p{0,0}]", "info:", input=ppm)
     if re.fullmatch("[0-9a-fA-F]{6,8}", value):
@@ -403,29 +522,123 @@ def picker():
         notify("Color copiado", value)
 
 
-def record(mode):
-    recordfile = RT / "grabar.json"
-    with guard("grabar"):
-        data = json.loads(recordfile.read_text()) if recordfile.exists() else {}
-        if data and proc_matches(data["pid"], "wf-recorder", data["dest"]):
-            os.kill(int(data["pid"]), signal.SIGINT)
-            recordfile.unlink(missing_ok=True)
-            ctl("recording", "false", check=False)
-            notify("Grabación detenida", Path(data["dest"]).name)
-            return
-        args = ["wf-recorder"]
-        if mode == "region":
-            args += ["-g", select()]
+def active_recording():
+    try:
+        item = json.loads((RT / "grabar.json").read_text())
+        exe = ORBITA if item.get("window") else "wf-recorder"
+        if proc_matches(item["pid"], exe, item["dest"]):
+            return item
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        pass
+    return None
+
+
+def recording_indicator(enabled):
+    if not SHELL.is_file():
+        return
+    with contextlib.suppress(OSError, sp.SubprocessError):
+        ctl("recording", "true" if enabled else "false", timeout=2, check=False)
+
+
+def audio_input(mode):
+    if mode == "off":
+        return ""
+    if mode not in ("system", "mic"):
+        raise CaptureProblem("Elige una fuente de sonido válida.")
+    try:
+        if mode == "system":
+            device = out("pactl", "get-default-sink") + ".monitor"
         else:
-            args += ["-o", next(m["name"] for m in hypr("monitors") if m["focused"])]
-        path = str(folder("VIDEOS", "Grabaciones").with_suffix(".mp4"))
-        child = spawn(*args, "-f", path)
-        time.sleep(0.4)
-        if child.poll() is not None:
-            raise RuntimeError("No se inició la grabación.")
-        save(recordfile, json.dumps({"pid": child.pid, "dest": path}))
-        ctl("recording", "true", check=False)
-        notify("Grabando pantalla", "Pulsa el indicador rojo para detenerla.")
+            device = out("pactl", "get-default-source")
+        sources = [line.split("\t")[1] for line in out("pactl", "list", "short", "sources").splitlines()]
+        if device and device in sources and (mode != "mic" or not device.endswith(".monitor")):
+            return device
+    except (OSError, IndexError, sp.SubprocessError):
+        pass
+    raise CaptureProblem("No se encontró la fuente de audio. Selecciona otra o elige «Sin audio».")
+
+
+def recording_args(mode, output, rect, window, audio, path):
+    if mode == "window":
+        if not window or not any(w["id"] == window for w in output["windows"]):
+            raise CaptureProblem("La ventana ya no está disponible.")
+        return [str(ORBITA), "--grabar-ventana", window, path, audio]
+    args = ["wf-recorder", "-o", output["name"], "-x", "yuv420p"]
+    if mode == "region":
+        x, y, w, h = rect
+        if not (x >= 0 and y >= 0 and w >= 2 and h >= 2 and x + w <= output["width"] and y + h <= output["height"]):
+            raise CaptureProblem("Elige una zona de al menos dos píxeles por lado.")
+        args += ["-g", f'{x + output["x"]},{y + output["y"]} {w}x{h}']
+    elif mode != "screen":
+        raise CaptureProblem("Elige un modo de grabación.")
+    if audio:
+        args.append("--audio=" + audio)
+    return args + ["-f", path]
+
+
+def begin_recording(mode, output, rect=(), window="", audio="off"):
+    # Only identifiers and coordinates, never a window title or an executable.
+    job = dict(mode=mode, name=output["name"], rect=rect, window=window, audio=audio)
+    spawn(str(THIS), "record-worker", json.dumps(job))
+
+
+def run_recording(job):
+    state = RT / "grabar.json"
+    with guard("grabar", True):
+        if active_recording():
+            return
+        outputs = capture_outputs(hypr("monitors"), hypr("clients"))
+        output = next((m for m in outputs if m["name"] == job["name"]), None)
+        if not output:
+            raise CaptureProblem("La pantalla seleccionada se desconectó.")
+        audio = audio_input(job["audio"])
+        path = folder("VIDEOS", "Grabaciones").with_suffix(".mp4")
+        args = recording_args(job["mode"], output, job["rect"], job["window"], audio, str(path))
+        child = spawn(*args)
+        try:
+            time.sleep(.28)
+            if child.poll() is not None:
+                if path.exists() and not path.stat().st_size:
+                    path.unlink()
+                raise CaptureProblem("No se pudo iniciar la grabación. Vuelve a seleccionar el área.")
+            save(state, json.dumps(dict(pid=child.pid, dest=str(path), window=bool(job["window"]))))
+            recording_indicator(True)
+        except BaseException:
+            if child.poll() is None:
+                child.send_signal(signal.SIGINT)
+            raise
+    # Reap crashed or closed sources as well as deliberate stops. The indicator
+    # belongs to this job only, even if a new recording starts immediately.
+    rc = child.wait()
+    with guard("grabar", True):
+        if state.exists() and json.loads(state.read_text()).get("pid") == child.pid:
+            state.unlink(missing_ok=True)
+            recording_indicator(False)
+    if path.is_file() and path.stat().st_size and rc in (0, 130, -signal.SIGINT):
+        notify("Grabación guardada", path.name)
+    else:
+        if path.exists() and not path.stat().st_size:
+            path.unlink()
+        notify("Grabación interrumpida", "Comprueba el archivo en Grabaciones.")
+
+
+def record(mode):
+    with guard("grabar", True):
+        info = active_recording()
+        if info:
+            os.kill(int(info["pid"]), signal.SIGINT)
+            return
+        if mode == "stop":
+            recording_indicator(False)
+            return
+    if mode == "pantalla":
+        if dismiss_selector():
+            return
+        monitors = hypr("monitors")
+        begin_recording("screen", dict(name=focused(monitors)))
+    elif mode in ("region", "ventana", "selector"):
+        flag = {"region": "--region", "ventana": "--window", "selector": "--screen"}[mode]
+        screenshot(["--video", flag])
 
 
 def weather():
@@ -478,7 +691,7 @@ def main(args):
         with guard("sesion"):
             session()
     elif cmd == "estado":
-        print("Xiuhcóatl 2.0.0 ·", ctl("estado"), "·", out(str(ORBITA), "--estado-inicio"))
+        print("Xiuhcóatl 2.0.1 ·", ctl("estado"), "·", out(str(ORBITA), "--estado-inicio"))
     elif cmd in ("stop", "reload"):
         pid = session_pid()
         if cmd == "reload":
@@ -498,9 +711,9 @@ def main(args):
     elif cmd in ("awake", "dnd", "autohide"):
         ctl("option", cmd)
     elif cmd == "recording":
-        path = RT / "grabar.json"
-        cfg = json.loads(path.read_text()) if path.exists() else {}
-        print("true" if cfg and proc_matches(cfg["pid"], "wf-recorder", cfg["dest"]) else "false")
+        print("true" if active_recording() else "false")
+    elif cmd == "record-worker":
+        run_recording(json.loads(arg))
     elif cmd == "brightness":
         brightness(arg)
     elif cmd == "volume":
@@ -527,13 +740,13 @@ def main(args):
         "pavucontrol",
         "monitor",
     ):
-        if LAB:
+        if LAB and arg not in ("screenshot", "record"):
             return
         time.sleep(0.33)
         if arg == "screenshot":
             screenshot(args[2:])
         elif arg == "record":
-            record("pantalla")
+            record("selector")
         elif arg == "color":
             picker()
         elif arg == "monitor":
@@ -568,6 +781,10 @@ if __name__ == "__main__":
         main(sys.argv[1:])
     except BlockingIOError:
         pass
+    except CaptureProblem as e:
+        notify("Captura de pantalla", str(e))
+        print("Xiuhcóatl:", e, file=sys.stderr)
+        raise SystemExit(1)
     except (OSError, ValueError, RuntimeError, sp.SubprocessError, IndexError, KeyError) as e:
         print("Xiuhcóatl:", type(e).__name__, file=sys.stderr)
         if len(sys.argv) > 1 and sys.argv[1] not in ("estado", "start", "stop", "idle"):

@@ -39,6 +39,10 @@ LAB = os.getenv("XIUH_LAB") == "1"
 CMAKE = "/usr/bin/cmake" if Path("/usr/bin/cmake").is_file() else "cmake"
 POLKIT = "hyprpolkitagent.service"
 OLD_ROOT = "e409eb70081d4562ad907ba2ac83fee07d5e38677d4bc80cb3bcef0f6badeb26"
+WALLS = {
+    HOME / ".local/share/dvg-os/fondos" / f"dvg-{name}.png": SRC / "fondos" / f"{name}.png"
+    for name in ("taberna", "castillo")
+}
 
 
 def run(args, *, check=True, timeout=8, env=None):
@@ -84,7 +88,7 @@ def safe_path(key):
         not Path(key).is_absolute()
         and ".." not in Path(key).parts
         and (
-            path in {ROOT, ORBIT, CTL, STATUS}
+            path in {ROOT, ORBIT, CTL, STATUS} or path in WALLS
             or (path.parent == ENGINES and path.name.startswith("quickshell-qt6."))
             or path.is_relative_to(CONF)
             or path.is_relative_to(HYPR / "xiuhcoatl")
@@ -191,7 +195,7 @@ def preflight():
     )
     if not LAB:
         deps += (
-            "loginctl busctl hyprlock hypridle systemctl xdg-user-dir kitty satty wf-recorder magick".split()
+            "loginctl busctl hyprlock hypridle systemctl xdg-user-dir kitty satty wf-recorder magick ffmpeg pactl".split()
         )
         require(Path("/usr/lib/systemd/user/hyprpolkitagent.service").is_file(), "Falta hyprpolkitagent.")
         require(
@@ -205,7 +209,7 @@ def preflight():
         *(SRC / "hypr").glob("*.lua"),
         *(SRC / "shell").glob("*.qml"),
         SRC / "bin/xiuhcoatl",
-        SRC / "catalog.cpp",
+        *(SRC.glob("*.cpp")),
         SRC / "hyprland.lua",
     ]:
         require(migracion.OLD not in f.read_text().lower(), "Dependencia inesperada en " + f.name)
@@ -222,16 +226,18 @@ def ensure_unlocked():
         require(not any(name == "hyprlock" for *_, name in migracion.processes()), "Hay un bloqueo en curso.")
 
 
-def reload(previous=None):
+def keyboard_layout():
+    return json.loads(read(["hyprctl", "getoption", "input:kb_layout", "-j"]))["str"]
+
+
+def reload(previous=None, layout=None):
     run(["hyprctl", "reload"])
     time.sleep(0.5)
     require(not errors(), "Hyprland rechazó la recarga. " + str(errors())[:360])
     if previous is not None:
         require(not (previous - bindings()), "La recarga perdió una combinación de teclas.")
-        require(
-            read(["hyprctl", "getoption", "input:kb_layout", "-j"]).find("latam") >= 0,
-            "La sesión ya no usa la distribución latinoamericana.",
-        )
+        if layout:
+            require(keyboard_layout() == layout, "Cambió la distribución de teclado de la sesión.")
 
 
 def files(binary):
@@ -384,6 +390,12 @@ def check_managed(old):
 
 def install(binary, old, engine=None):
     entries = files(binary)
+    # Do not take ownership of an existing wallpaper or its symlink. On new
+    # installations, track only the two files actually added to this account.
+    for dest, source in WALLS.items():
+        if (not old and not os.path.lexists(dest)) or (old and relative(dest) in old["files"]):
+            entries[dest] = source
+    stock = not old and migracion.stock_profile(ROOT)
     # Only explicit, user-built engines may be added. Versioned by Qt patch.
     if old:
         for key in old["files"]:
@@ -416,7 +428,7 @@ def install(binary, old, engine=None):
                 allowed.add(ORBIT)
         if not LAB:
             require(
-                not ROOT.exists() or fingerprint(ROOT) == OLD_ROOT,
+                not ROOT.exists() or fingerprint(ROOT) == OLD_ROOT or stock,
                 "Perfil personalizado detectado. Se conservó sin cambios. Usa --exportar para integrar tus ajustes.",
             )
         for path in entries:
@@ -426,6 +438,16 @@ def install(binary, old, engine=None):
     ensure_unlocked()
     remote = active("tanatl-escritorio.service")
     previous = bindings()
+    layout = keyboard_layout() if ROOT.exists() and not LAB else None
+    if stock:
+        # These four commands exist only in 1.1.2. All other shortcuts must
+        # survive activation. The full 1.x set returns with --quitar.
+        obsolete = {("TAB", 64), ("E", 65), ("P", 65), ("S", 65)}
+        for binding in list(previous):
+            key, mask, code, release = binding
+            if not release and not code and (key.upper(), mask) in obsolete:
+                del previous[binding]
+        print("Los cuatro atajos de los paneles exclusivos de 1.1.2 vuelven con --quitar.")
     pid = migracion.daemon() if not old else None
     if pid:
         migracion.check_groups(pid)
@@ -466,7 +488,7 @@ def install(binary, old, engine=None):
             "La configuración fue editada durante el cambio.",
         )
         write(ROOT, entries[ROOT].read_bytes(), 0o600)
-        reload(previous)
+        reload(previous, layout)
         ensure_unlocked()
         if pid:
             migracion.stop(pid)
@@ -476,7 +498,7 @@ def install(binary, old, engine=None):
         verify_new(remote)
         if not old:
             meta["archived"] = migracion.archive(folder)
-        meta.update({"version": "2.0.0", "files": {relative(p): fingerprint(p) for p in entries}})
+        meta.update({"version": "2.0.1", "files": {relative(p): fingerprint(p) for p in entries}})
         write_json(STATUS, meta)
         check_managed(meta)
         print("Xiuhcóatl instalado. Atajos activos", sum(bindings().values()))

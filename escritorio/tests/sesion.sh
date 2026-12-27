@@ -6,6 +6,8 @@ src=$(cd "$(dirname "$0")/.." && pwd -P)
 binary=$(realpath "${1:?Indica la ruta del ejecutable dvg-orbita}")
 motor=${2:-}
 if [[ -n "$motor" ]]; then motor=$(realpath "$motor"); fi
+stock=${3:-}
+if [[ -n "$stock" ]]; then stock=$(realpath "$stock"); fi
 if [[ "${XIUH_TEST_PRIVATE:-}" != 1 ]]; then
     rt=$(mktemp -d /tmp/xiuh.XXXXXX)
     trap 'python3 -c "import shutil,sys;shutil.rmtree(sys.argv[1])" "$rt"' EXIT
@@ -18,7 +20,7 @@ if [[ "${XIUH_TEST_PRIVATE:-}" != 1 ]]; then
         HYPRLAND_NO_SD_NOTIFY=1 HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_RT=1 HYPRLAND_NO_DBUS=1 \
         HYPRLAND_NO_HYPRCURSOR=1 GIO_USE_VFS=local LP_NUM_THREADS=3 AQ_NO_MODIFIERS=1 \
         QT_FORCE_STDERR_LOGGING=1 KWIN_DRM_USE_MODIFIERS=0 \
-        dbus-run-session -- "$src/tests/sesion.sh" "$binary" "$motor"
+        dbus-run-session -- "$src/tests/sesion.sh" "$binary" "$motor" "$stock"
     exit
 fi
 [[ "$XIUH_LAB" == 1 && "$XDG_RUNTIME_DIR" == /tmp/xiuh.?????? && "$HOME" == "$XDG_RUNTIME_DIR/perfil" ]]
@@ -54,9 +56,28 @@ for _ in {1..100};do [[ -S xiuh-test ]] && break; sleep .07; done
 [[ -S xiuh-test ]]
 export XDG_CURRENT_DESKTOP=Hyprland
 cfg="$HOME/.config/hypr/hyprland.lua"
-echo 'hl.monitor({output="",mode="preferred",position="auto",scale=1})
+if [[ -n "$stock" ]]; then
+    cp -r "$stock/config" "$HOME/.config/hypr/config"
+    cp "$stock/hyprland.lua" "$cfg"
+    # Only run the known 1.1.2 Lua. Do not launch its real daemon or the
+    # system-wide first-login assistant in this isolated profile.
+    python3 -B - "$src" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import migracion
+if not migracion.stock_profile(Path.home() / ".config/hypr/hyprland.lua"):
+    raise SystemExit("El perfil de prueba no coincide con el de DVG OS 1.1.2")
+PY
+    mkdir -p "$HOME/.local/bin"
+    for helper in serpantinumd xiuhcoatl-primer-inicio;do
+        ln -s /usr/bin/true "$HOME/.local/bin/$helper"
+    done
+else
+    echo 'hl.monitor({output="",mode="preferred",position="auto",scale=1})
 hl.bind("SUPER + E", hl.dsp.exec_cmd("true"))
 hl.bind("SUPER + D", hl.dsp.exec_cmd("true"))' > "$cfg"
+fi
 cp "$cfg" original.lua
 begin(){
     unset HYPRLAND_INSTANCE_SIGNATURE
@@ -75,7 +96,9 @@ begin(){
     hyprctl -j configerrors | jq -e 'map(select(.!=""))|length==0' >/dev/null
 }
 begin
+old_bindings=$(hyprctl -j binds | jq -c '[.[]|[.key,.modmask,.keycode,.release]]|sort')
 python3 -B "$src/instalar.py" "${args[@]}"
+cmp "$HOME/.local/share/dvg-os/fondos/dvg-castillo.png" "$src/fondos/castillo.png"
 hyprctl -j binds | jq -e 'length==91' >/dev/null
 hyprctl getoption -j input:kb_layout | jq -e '.str=="latam"' >/dev/null
 xiuhcoatl stop
@@ -91,6 +114,18 @@ for page in system settings clocks calendar wallpaper volume network bluetooth m
     hyprctl layers -j | jq -e '[..|objects|select(.namespace=="xiuhcoatl-panel")]|length==1' >/dev/null
 done
 xiuhcoatl panel power
+# Exercise the actual overlay on this session's private display, including a
+# second invocation to close it without publishing anything to the clipboard.
+xiuhcoatl screenshot >selector.log 2>&1 &
+shot=$!
+selector_visible() {
+    hyprctl -j layers | jq -e '[..|objects|select(.namespace=="dvg-captura")]|length==1' >/dev/null
+}
+for _ in {1..45};do selector_visible && break; sleep .1; done
+selector_visible || { cat selector.log; exit 1; }
+xiuhcoatl screenshot
+wait "$shot"
+if selector_visible;then echo "El selector no se cerró."; exit 1; fi
 hyprctl dispatch 'hl.dsp.exec_cmd([[kitty -c NONE --title Laboratorio /usr/bin/sleep 60]])' >/dev/null
 for _ in {1..35}; do xiuhcoatl estado|grep -q 'Inicio cubierto' && break; sleep .1; done
 xiuhcoatl estado|grep 'Inicio cubierto'
@@ -107,6 +142,9 @@ hyprctl -j layers|jq -e '[..|objects|select(.namespace=="xiuhcoatl-aviso")]|leng
 if grep -E 'Binding loop|ReferenceError|TypeError|Invalid property|Type .* unavailable|Cannot assign' "$HOME"/.local/state/xiuhcoatl/panel.log;then exit 1;fi
 python3 -B "$src/instalar.py" --quitar
 cmp "$cfg" original.lua
-hyprctl -j binds|jq -e 'length==2' >/dev/null
+[[ "$(hyprctl -j binds | jq -c '[.[]|[.key,.modmask,.keycode,.release]]|sort')" == "$old_bindings" ]]
+if [[ -n "$stock" ]]; then diff -qr "$stock/config" "$HOME/.config/hypr/config"; fi
+cmp "$HOME/.local/share/dvg-os/fondos/dvg-taberna.png" "$src/fondos/taberna.png"
+[[ ! -e "$HOME/.local/share/dvg-os/fondos/dvg-castillo.png" ]]
 [[ ! -e "$HOME/.local/bin/xiuhcoatl" ]]
-echo "Inicio automático, 14 paneles, 91 atajos, regreso, avisos y reversión correctos."
+echo "Inicio automático, 14 paneles, selector, 91 atajos, regreso, avisos y reversión correctos."

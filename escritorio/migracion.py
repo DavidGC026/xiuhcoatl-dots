@@ -3,6 +3,7 @@
 Ningún módulo del escritorio ni el arranque importa este archivo.
 """
 
+import hashlib
 import json
 import os
 import signal
@@ -16,7 +17,24 @@ LEGACY = HOME / ".config" / OLD / "settings.json"
 PROFILE = HOME / ".config/hypr/config"
 PROFILE_NAMES = {
     k + ".lua" for k in ("autostart", "env", "monitors", "keybinds", "rules", "settings", "variables", "dvg")
-} | {"keybinds.lua.save"}
+}
+
+
+def stock_profile(root):
+    """Exact files shipped by the DVG OS 1.1.2 package, including every Lua module."""
+    if not root.is_file() or root.is_symlink() or PROFILE.is_symlink() or not PROFILE.is_dir():
+        return False
+    if hashlib.sha256(root.read_bytes()).hexdigest() != "e89b2219aa79c724a9f3c6c954052cdd1e729089b8e75d90c527d6d4301cb345":
+        return False
+    if {file.name for file in PROFILE.iterdir()} != PROFILE_NAMES:
+        return False
+    digest = hashlib.sha256()
+    for name in sorted(PROFILE_NAMES):
+        path = PROFILE / name
+        if path.is_symlink() or not path.is_file():
+            return False
+        digest.update(name.encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest() == "2f9420d0553f146ee2282e09277fd796746dc1106fade9840a0271cc4a482b53"
 
 
 def preferences():
@@ -132,7 +150,7 @@ def can_archive():
     return (
         PROFILE.is_dir()
         and not PROFILE.is_symlink()
-        and {p.name for p in PROFILE.iterdir()} == PROFILE_NAMES
+        and {p.name for p in PROFILE.iterdir()} in (PROFILE_NAMES, PROFILE_NAMES | {"keybinds.lua.save"})
         and all(p.is_file() and not p.is_symlink() for p in PROFILE.iterdir())
         and OLD in (PROFILE / "autostart.lua").read_text()
     )
