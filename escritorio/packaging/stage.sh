@@ -11,6 +11,7 @@ app=com.dvguzman.Xiuhcoatl.Capturas
 dest=$tree/usr/lib/$name
 install -Dm755 "$bin" "$dest/bin/dvg-orbita"
 install -m755 bin/xiuhcoatl bin/xiuhcoatl-v2 "$dest/bin/"
+install -Dm644 bin/xiuh/*.py -t "$dest/bin/xiuh"
 install -m644 instalar.py migracion.py hyprland.lua hypridle.conf hyprlock.conf "$dest/"
 install -Dm644 assets/dvg_orbitron.ttf "$dest/assets/dvg_orbitron.ttf"
 install -Dm644 qml/{Caption,Glyph,Mark}.qml -t "$dest/qml"

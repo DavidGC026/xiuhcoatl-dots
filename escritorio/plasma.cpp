@@ -28,7 +28,7 @@ class PlasmaRenderer final : public QQuickFramebufferObject::Renderer, protected
         auto p = static_cast<Plasma*>(item);
         source = p;
         shape = qBound(0, p->shape, 2);
-        tint = qBound(0, p->tint, 4);
+        tint = qBound(0, p->tint, 7);
         time = p->seconds();
         pulse = p->pulse;
     }
@@ -55,8 +55,8 @@ class PlasmaRenderer final : public QQuickFramebufferObject::Renderer, protected
         glClearColor(0, 0, 0, 0);
         glClear(GL_COLOR_BUFFER_BIT);
         if (valid) {
-            constexpr uint32_t light[] = {0xffd881, 0xffca70, 0x72eaff, 0x59ffd2, 0xeaaaff};
-            constexpr uint32_t deep[] = {0xe31334, 0xff4412, 0x145bfd, 0x009792, 0x7d24fb};
+            constexpr uint32_t light[] = {0xffd881, 0xffca70, 0x72eaff, 0x59ffd2, 0xeaaaff, 0xffed92, 0xff8292, 0x79ffc5};
+            constexpr uint32_t deep[] = {0xe31334, 0xff4412, 0x145bfd, 0x009792, 0x7d24fb, 0xe59411, 0xe40037, 0x00ae69};
             const auto rgb = [](uint32_t c) {
                 return QVector3D((c >> 16 & 255) / 255.f, (c >> 8 & 255) / 255.f, (c & 255) / 255.f);
             };

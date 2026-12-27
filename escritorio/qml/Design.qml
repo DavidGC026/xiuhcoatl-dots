@@ -8,7 +8,7 @@ Rectangle {
     required property color gold
     readonly property var tones:["#e31334","#ff5019","#1362ff","#009b8a","#7d23ff"]
     readonly property var lights:["#ffd881","#ffca70","#72eaff","#66f7cb","#e6aaff"]
-    readonly property bool low:deck.meters.battery>=0 && deck.meters.battery<=18 && !deck.meters.plugged
+    readonly property bool low:deck.appearance.rest!==false && deck.meters.battery>=0 && deck.meters.battery<=18 && !deck.meters.plugged
     property int option: -1
     function takeFocus(){forceActiveFocus()}
     function select(i){
@@ -127,7 +127,7 @@ Rectangle {
                 Caption {
                     x:10*u;y:30*u;width:parent.width-84*u
                     text:index===1 ? deck.customCount+" de "+deck.count+" apps con dibujo propio":
-                      !deck.gpu?"Este modo usa la esfera estática":panel.low?"En pausa para ahorrar batería":"Se pausa con 18 % de batería o menos"
+                      !deck.gpu?"Este modo usa la esfera estática":panel.low?"En reposo para ahorrar batería":deck.appearance.rest===false?"Reposo automático desactivado":"Entra en reposo al 18 % de batería"
                     font.pixelSize:13.5*u;color:"#cbbdbb";font.weight:Font.Normal
                 }
                 Rectangle {

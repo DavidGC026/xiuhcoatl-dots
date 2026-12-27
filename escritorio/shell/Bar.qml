@@ -34,8 +34,8 @@ PanelWindow {
     Rectangle {
         anchors.fill:parent
         gradient:Gradient {
-            GradientStop {position:0;color:"#170d10"}
-            GradientStop {position:1;color:"#0f090c"}
+            GradientStop {position:0;color:Qt.alpha("#170d10",Hub.alpha)}
+            GradientStop {position:1;color:Qt.alpha("#0f090c",Hub.alpha)}
         }
         Rectangle {width:parent.width; height:1; y:parent.height-1; color:bar.onTop?"#705033":"#cf9d56"}
         HoverHandler {
@@ -177,10 +177,26 @@ PanelWindow {
                 onClicked:bar.show("calendar")
             }
             ItemButton {
+                visible:Hub.isRecording && Hub.canPause
+                width:bar.mini?34:Hub.elapsed.length>5?110:88
+                glyph:Hub.paused?"play":"pause";fill:true; active:true;destructive:!Hub.paused
+                text:bar.mini?"":Hub.elapsed
+                tip:(Hub.paused?"Reanudar":"Pausar")+" · "+Hub.elapsed
+                onClicked:Hub.run(["record",Hub.paused?"resume":"pause"])
+                onAlternate:bar.show("recorder")
+            }
+            ItemButton {
                 visible:Hub.isRecording
-                glyph:"stop"; fill:true; solid:true; destructive:true
+                glyph:Hub.capture.phase==="saving"?"disk":"stop"; fill:true; solid:true; destructive:true
+                enabled:Hub.capture.phase!=="saving"
                 tip:"Detener grabación · Impr Pant"
                 onClicked:Hub.run(["record","stop"])
+            }
+            ItemButton {
+                visible:Hub.updateCount>0 && bar.normal && (!Hub.isRecording || bar.wide)
+                glyph:"updates";text:bar.wide?String(Hub.updateCount):"";pad:6;fg:Hub.gold
+                tip:Hub.updateCount+" actualizaciones disponibles"
+                onClicked:bar.show("updates")
             }
             ItemButton {
                 visible:!!Hub.player && bar.normal
@@ -267,15 +283,16 @@ PanelWindow {
                 batteryLevel:Hub.charge
                 text:bar.mini?"":Hub.charge+"%"
                 pad:8;fg:Hub.charge<=15?"#ff7085":Hub.gold
-                tip:(Hub.charging?"Cargando":"Batería")+" · "+Hub.charge+"%"
-                onClicked:bar.show("system")
+                tip:(Hub.charging?"Cargando":"Batería")+" · "+Hub.charge+"% · Centro de energía"
+                onClicked:bar.show("energy")
+                onAlternate:bar.show("system")
             }
             Split {visible:!bar.mini}
             ItemButton {
-                glyph:Hub.options.dnd?"moon":"bell"
+                glyph:Hub.quiet?"moon":"bell"
                 onClicked:bar.show("notifications")
                 onAlternate:Hub.option("dnd")
-                tip:"Notificaciones · Clic derecho para No molestar"
+                tip:Hub.isRecording && Hub.options.privacy?"Avisos ocultos mientras grabas":"Notificaciones · Clic derecho para No molestar"
                 Rectangle {visible:Hub.notices.length>0;width:8;height:8;x:22;y:5;radius:4;color:Hub.red;border.color:Hub.gold}
             }
             ItemButton {

@@ -110,7 +110,7 @@ end_session
 # The real start event, no launcher shortcut and no explicit start command.
 begin
 python3 -B "$src/instalar.py" --estado
-for page in system settings clocks calendar wallpaper volume network bluetooth music clipboard windows shortcuts notifications power;do
+for page in system settings clocks calendar wallpaper volume network bluetooth music clipboard windows shortcuts notifications energy updates appearance displays phone history recorder power;do
     xiuhcoatl panel "$page"
     sleep .20
     xiuhcoatl estado | grep -F "· $page ·" >/dev/null
@@ -147,13 +147,35 @@ xiuhcoatl record pantalla
 for _ in {1..65}; do [[ -f "$state" ]] && break; sleep .1; done
 movie=$(jq -er .dest "$state")
 [[ "$movie" == "$HOME/"*.mp4 ]]
+phase(){
+    for _ in {1..65};do
+        if [[ -s "$state" && "$(jq -r .phase "$state" 2>/dev/null || true)" = "$1" ]];then return 0;fi
+        sleep .10
+    done
+    return 1
+}
+phase recording
+sleep .52
+xiuhcoatl record pause
+phase paused
+frozen=$(xiuhcoatl record-status |jq .elapsed)
+sleep .46
+[[ "$(xiuhcoatl record-status|jq .elapsed)" == "$frozen" ]]
+[[ "$(xiuhcoatl recording)" == true ]]
+xiuhcoatl record resume
+phase recording
 sleep .55
+xiuhcoatl record pause
+phase paused
 timeout 5 xiuhcoatl screenshot
 for _ in {1..65}; do [[ ! -f "$state" ]] && break; sleep .1; done
 [[ ! -f "$state" && -s "$movie" ]]
 if selector_visible;then echo "El selector se abrió al detener la grabación."; exit 1; fi
 ffmpeg -v error -xerror -i "$movie" -fps_mode passthrough -enc_time_base demux -f null -
-echo "Dock fijo e Impr Pant para guardar el video comprobados."
+# Both the player and the thumbnail producer see only finalized recordings.
+token=$(xiuhcoatl history list |jq -er '.items[0].token')
+xiuhcoatl history thumb "$token" | jq -e '.duration>0 and (.image|startswith("file:"))' >/dev/null
+echo "Dock fijo, pausa, reanudación e Impr Pant para guardar el video comprobados."
 hyprctl dispatch 'hl.dsp.exec_cmd([[kitty -c NONE --title Laboratorio /usr/bin/sleep 60]])' >/dev/null
 for _ in {1..35}; do xiuhcoatl estado|grep -q 'Inicio cubierto' && break; sleep .1; done
 xiuhcoatl estado|grep 'Inicio cubierto'
@@ -167,7 +189,7 @@ sleep .58
 notify-send -a "Xiuhcóatl" -t 2500 "Prueba local de avisos"
 sleep .42
 hyprctl -j layers|jq -e '[..|objects|select(.namespace=="xiuhcoatl-aviso")]|length==1' >/dev/null
-if grep -E 'Binding loop|ReferenceError|TypeError|Invalid property|Type .* unavailable|Cannot assign' "$HOME"/.local/state/xiuhcoatl/panel.log;then exit 1;fi
+if grep -E 'Binding loop|ReferenceError|TypeError|Invalid property|Type .* unavailable|Cannot assign|Failed to load component|is not a type|Cannot override FINAL' "$HOME"/.local/state/xiuhcoatl/panel.log;then exit 1;fi
 python3 -B "$src/instalar.py" --quitar
 cmp "$cfg" original.lua
 [[ "$(hyprctl -j binds | jq -c '[.[]|[.key,.modmask,.keycode,.release]]|sort')" == "$old_bindings" ]]
@@ -175,4 +197,4 @@ if [[ -n "$stock" ]]; then diff -qr "$stock/config" "$HOME/.config/hypr/config";
 cmp "$HOME/.local/share/dvg-os/fondos/dvg-taberna.png" "$src/fondos/taberna.png"
 [[ ! -e "$HOME/.local/share/dvg-os/fondos/dvg-castillo.png" ]]
 [[ ! -e "$HOME/.local/bin/xiuhcoatl" ]]
-echo "Inicio automático, 14 paneles, selector, 91 atajos, regreso, avisos y reversión correctos."
+echo "Inicio automático, 21 paneles, selector, 91 atajos, regreso, avisos y reversión correctos."

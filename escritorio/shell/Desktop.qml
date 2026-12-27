@@ -40,16 +40,16 @@ PanelWindow {
         active:Hub.options.clockStyle!=="off"
         readonly property real u:Math.min(1.16,Math.max(.52,Math.min(desk.width/1920,desk.height/1200)))
         scale:u
-        transformOrigin:Item.TopRight
-        anchors.right:parent.right
-        anchors.rightMargin:Math.max(20,40*u)
+        readonly property bool onLeftSide:Hub.options.clockCorner==="left"
+        transformOrigin:onLeftSide?Item.TopLeft:Item.TopRight
+        x:onLeftSide?Math.max(20,40*u):parent.width-width-Math.max(20,40*u)
         y:Math.max(61,76*u)
         sourceComponent:Component {
             Rectangle {
                 id:clock
                 property bool analog:Hub.options.clockStyle==="heraldico"
                 width:268; height:analog?336:145
-                color:"#f2110a0e";border.width:1;border.color:clockMouse.containsMouse?Hub.gold:"#c19453"
+                color:Qt.alpha("#110a0e",Hub.alpha);border.width:1;border.color:clockMouse.containsMouse?Hub.gold:Qt.alpha(Hub.gold,.65)
                 radius:24
                 Rectangle {
                     anchors.fill:parent; anchors.margins:5

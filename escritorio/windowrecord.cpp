@@ -10,6 +10,7 @@
 #include <QProcess>
 #include <QThread>
 #include <csignal>
+#include <QRegularExpression>
 #include <cstring>
 #include <poll.h>
 #include <sys/mman.h>
@@ -207,15 +208,23 @@ struct Source {
 } // namespace
 
 int recordWindow(const QStringList& args) {
-    if (args.size() != 3 || args[0].isEmpty() || !QFileInfo(args[1]).isAbsolute() ||
-        !args[1].endsWith(".mp4"))
+    if ((args.size() != 3 && args.size() != 4) || args[0].isEmpty() || !QFileInfo(args[1]).isAbsolute() ||
+        !(args[1].endsWith(".mp4") || args[1].endsWith(".mkv")))
         return 2;
     std::signal(SIGINT, stop);
     std::signal(SIGTERM, stop);
     Source src;
     if (!src.open(args[0]) || !src.request())
         return 3;
-    const QSize size = src.size;
+    QSize size = src.size;
+    if (args.size() == 4) {
+        // Preserve a recording's initial canvas when the paused window resizes.
+        const auto match = QRegularExpression("^([0-9]{1,5})x([0-9]{1,5})$").match(args[3]);
+        size = QSize(match.captured(1).toInt(), match.captured(2).toInt());
+        if (size.isEmpty() || size.width() > 16384 || size.height() > 16384 ||
+            qint64(size.width()) * size.height() > 67108864)
+            return 2;
+    }
     QStringList cmd{"-hide_banner",
                     "-loglevel",
                     "error",
@@ -236,8 +245,10 @@ int recordWindow(const QStringList& args) {
     if (!args[2].isEmpty())
         cmd << "-f" << "pulse" << "-i" << args[2] << "-c:a" << "aac" << "-shortest";
     cmd << "-vf" << "pad=ceil(iw/2)*2:ceil(ih/2)*2" << "-fps_mode" << "vfr" << "-pix_fmt" << "yuv420p"
-        << "-c:v" << "libx264" << "-preset" << "veryfast" << "-crf" << "19" << "-movflags" << "+faststart"
-        << args[1];
+        << "-c:v" << "libx264" << "-preset" << "veryfast" << "-crf" << "19" << "-bf" << "0";
+    if (args[1].endsWith(".mp4"))
+        cmd << "-movflags" << "+faststart";
+    cmd << args[1];
     QProcess encoder;
     encoder.setProcessChannelMode(QProcess::ForwardedErrorChannel);
     encoder.start("ffmpeg", cmd, QIODevice::WriteOnly);

@@ -3,8 +3,8 @@ import QtQuick
 Column {
     spacing:9
     LineItem {
-        glyph:"moon";title:"No molestar";active:Hub.options.dnd;toggle:true
-        onClicked:Hub.option("dnd")
+        glyph:"moon";title:Hub.isRecording&&Hub.options.privacy?"Silencio al grabar":"No molestar";active:Hub.quiet;toggle:true
+        onClicked:if(Hub.isRecording && Hub.options.privacy) Hub.sub("recorder");else Hub.option("dnd")
     }
     Caption {
         visible:!Hub.notices.length; width:parent.width;height:85; horizontalAlignment:Text.AlignHCenter

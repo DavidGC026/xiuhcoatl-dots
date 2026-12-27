@@ -1,10 +1,14 @@
 import QtQuick
+import Quickshell
 import Quickshell.Services.Mpris
 
 Column {
     id:music
     spacing:15
     property var preferred:null
+    readonly property var disaylix: DesktopEntries.byId("com.dvguzman.disaylix")
+                                    || DesktopEntries.byId("waydroid.com.subsonic.player.rebirth")
+                                    || DesktopEntries.byId("subsonic-player")
     readonly property var player:preferred && Hub.players.includes(preferred)?preferred:Hub.player
     Rectangle {
         width:140;height:140;radius:32;color:"#2a111a";border.color:Hub.line
@@ -48,7 +52,12 @@ Column {
         }
     }
     Chip {
-        visible:!music.player; text:"Abrir aplicaciones";glyph:"grid";fill:true
+        visible:!!music.disaylix;text:"Abrir "+(music.disaylix?.name || "DISAYLIX");glyph:"music"
+        anchors.horizontalCenter:parent.horizontalCenter;solid:true
+        onClicked:{Hub.close();music.disaylix?.execute()}
+    }
+    Chip {
+        visible:!music.player && !music.disaylix; text:"Abrir aplicaciones";glyph:"grid";fill:true
         anchors.horizontalCenter:parent.horizontalCenter
         onClicked:Hub.act(["apps"])
     }

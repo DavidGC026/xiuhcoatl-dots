@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Pruebas sin servidor gráfico, cámara, micrófono ni servicios reales."""
 import importlib.machinery
+import os
+import socket
 from pathlib import Path
 import tempfile
 import types
@@ -24,6 +26,22 @@ def window(**kw):
 
 
 class CaptureTests(unittest.TestCase):
+    def test_compositor_crash_leaves_socket_files(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(app, "RT", Path(temp) / "xiuhcoatl/test"):
+            root = Path(temp) / "hypr/test"
+            root.mkdir(parents=True)
+            for name in (".socket.sock", ".socket2.sock"):
+                with socket.socket(socket.AF_UNIX) as endpoint:
+                    endpoint.bind(str(root / name))
+            lock = root / "hyprland.lock"
+            self.assertFalse(app.compositor_alive())
+            lock.write_text(f"{os.getpid()}\nwayland-1\n")
+            self.assertTrue(app.compositor_alive())
+            lock.write_text("999999999\nwayland-1\n")
+            self.assertFalse(app.compositor_alive())
+            lock.unlink()
+            self.assertFalse(app.compositor_alive())
+
     def test_displays(self):
         other = monitor(name="DP-2", x=0, focused=True, dpmsStatus=False)
         outputs = app.capture_outputs([monitor(), other, monitor(mirrorOf="HDMI-A-1")], [window()])

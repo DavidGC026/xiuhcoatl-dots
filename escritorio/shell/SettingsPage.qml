@@ -3,6 +3,10 @@ import QtQuick
 Column {
     spacing:9
     LineItem {
+        glyph:"sliders";title:"Apariencia";detail:"Color, transparencia, dock y widgets"
+        onClicked:Hub.sub("appearance")
+    }
+    LineItem {
         glyph:"orb"; title:"Personalizar Órbita"
         detail:"Esfera, luz, movimiento y aplicaciones"
         onClicked:Hub.act(["personalizar"])
@@ -29,10 +33,15 @@ Column {
         visible:Hub.hasWeather
         active:Hub.options.weather;toggle:true;onClicked:Hub.options.weather=!active
     }
+    LineItem {glyph:"record";title:"Grabación";detail:"Audio, privacidad e historial";onClicked:Hub.sub("recorder")}
+    LineItem {glyph:"monitor";title:"Pantallas";onClicked:Hub.sub("displays")}
+    LineItem {glyph:"phone";title:"Teléfono";onClicked:Hub.sub("phone")}
+    LineItem {glyph:"bolt";title:"Centro de energía";onClicked:Hub.sub("energy")}
+    LineItem {glyph:"updates";title:"Actualizaciones";detail:Hub.checking?"Consultando…":Hub.updateCount?Hub.updateCount+" pendientes":"Versiones y novedades de DVG OS";onClicked:Hub.sub("updates")}
     LineItem {glyph:"keyboard";title:"Atajos de teclado";onClicked:Hub.sub("shortcuts")}
     LineItem {glyph:"sliders";title:"Centro de control";onClicked:Hub.toggle("system",Hub.sheetScreen)}
     Caption {
-        text:"DVG OS   ·   Xiuhcóatl 2.0.1"; color:Hub.muted; font.pixelSize:13; font.letterSpacing:1
+        text:"DVG OS   ·   Xiuhcóatl 2.1.0"; color:Hub.muted; font.pixelSize:13; font.letterSpacing:1
         anchors.horizontalCenter:parent.horizontalCenter;height:28
     }
 }

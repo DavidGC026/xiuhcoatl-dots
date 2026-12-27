@@ -181,8 +181,8 @@ Item {
     Button {
         visible:bar.video
         x:525;y:17;width:136;height:44;iconSize:19;textSize:15
-        title:actionState.audio==="mic"?"Micrófono":actionState.audio==="system"?"Sistema":"Sin audio"
-        glyph:actionState.audio==="mic"?"mic":actionState.audio==="system"?"volume":"mute"
+        title:actionState.audio==="both"?"Ambos":actionState.audio==="mic"?"Micrófono":actionState.audio==="system"?"Sistema":"Sin audio"
+        glyph:actionState.audio==="both"?"voice":actionState.audio==="mic"?"mic":actionState.audio==="system"?"volume":"mute"
         selected:actionState.audio!=="off" || bar.audioList
         tip:"Elegir audio";onTapped:bar.audioList=!bar.audioList
     }
@@ -225,15 +225,15 @@ Item {
     }
     Rectangle {
         visible:bar.video && bar.audioList
-        x:506;y:bar.view.upper?bar.height+9:-height-10
-        width:178;height:154;radius:18;color:"#ff170d11";border.color:"#98683b"
+        x:452;y:bar.view.upper?bar.height+9:-height-10
+        width:236;height:200;radius:18;color:"#ff170d11";border.color:"#98683b"
         Column {
             x:7;y:8
             Repeater {
-                model:[["off","mute","Sin audio"],["system","volume","Sistema"],["mic","mic","Micrófono"]]
+                model:[["off","mute","Sin audio"],["system","volume","Sistema"],["mic","mic","Micrófono"],["both","voice","Sistema + micrófono"]]
                 delegate:Button {
                     required property var modelData
-                    width:164
+                    width:222
                     title:modelData[2];glyph:modelData[1];selected:actionState.audio===modelData[0]
                     onTapped:{actionState.audio=modelData[0];bar.audioList=false}
                 }
