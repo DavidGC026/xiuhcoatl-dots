@@ -1,5 +1,25 @@
 -- Reglas de ventana de Xiuhcóatl.
 
+-- El marco acompaña al tema opcional del agente de Polkit.
+local home = os and os.getenv("HOME")
+local tema = home and io and io.open(home .. "/.config/xiuhcoatl/autenticacion/hypr/hyprtoolkit.conf", "r")
+if tema then
+  tema:close()
+  hl.window_rule({
+    name = "autenticacion-dvg",
+    match = { class = "^hyprpolkitagent$" },
+    float = true,
+    center = true,
+    rounding = 24,
+    dim_around = true,
+    border_size = 2,
+    border_color = {
+      colors = { "rgb(ffde89)", "rgb(bb1031)", "rgb(ffd77c)", "rgb(ee2347)" },
+      angle = 150,
+    },
+  })
+end
+
 -- Dialogos de archivo (GTK/portal) flotando y centrados.
 hl.window_rule({
   name = "dialogos-archivo",

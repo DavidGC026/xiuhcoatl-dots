@@ -104,12 +104,24 @@ python3 -B "$src/instalar.py" "${args[@]}"
 cmp "$HOME/.local/share/dvg-os/fondos/dvg-castillo.png" "$src/fondos/castillo.png"
 hyprctl -j binds | jq -e 'length==91' >/dev/null
 hyprctl getoption -j input:kb_layout | jq -e '.str=="latam"' >/dev/null
+# El perfil optativo se activa dentro del HOME de prueba sin tocar el bus del sistema.
+theme="$HOME/.config/xiuhcoatl/autenticacion"
+unit="$HOME/.config/systemd/user/hyprpolkitagent.service.d/50-xiuhcoatl.conf"
+[[ ! -e "$unit" ]]
+python3 -B "$src/instalar.py" --autenticacion dvg
+cmp "$unit" "$src/autenticacion/50-xiuhcoatl.conf"
+cmp "$theme/hypr/hyprtoolkit.conf" "$src/autenticacion/hyprtoolkit.conf"
+cmp "$theme/hyprpolkitagent/hyprpolkitagent.conf" "$src/autenticacion/hyprpolkitagent.conf"
 xiuhcoatl stop
 sleep .84
 end_session
 # The real start event, no launcher shortcut and no explicit start command.
 begin
 python3 -B "$src/instalar.py" --estado
+python3 -B "$src/instalar.py" --autenticacion original
+[[ ! -e "$unit" && ! -e "$theme/hypr/hyprtoolkit.conf" && ! -e "$theme/hyprpolkitagent/hyprpolkitagent.conf" ]]
+python3 -B "$src/instalar.py" --autenticacion dvg
+echo "Tema de autenticación, reinicio y vuelta al aspecto original comprobados."
 for page in system settings clocks calendar wallpaper volume network bluetooth music clipboard windows shortcuts notifications energy updates appearance displays phone history recorder power;do
     xiuhcoatl panel "$page"
     sleep .20
@@ -194,6 +206,7 @@ sleep .42
 hyprctl -j layers|jq -e '[..|objects|select(.namespace=="xiuhcoatl-aviso")]|length==1' >/dev/null
 if grep -E 'Binding loop|ReferenceError|TypeError|Invalid property|Type .* unavailable|Cannot assign|Failed to load component|is not a type|Cannot override FINAL' "$HOME"/.local/state/xiuhcoatl/panel.log;then exit 1;fi
 python3 -B "$src/instalar.py" --quitar
+[[ ! -e "$unit" && ! -e "$theme/hypr/hyprtoolkit.conf" && ! -e "$theme/hyprpolkitagent/hyprpolkitagent.conf" ]]
 cmp "$cfg" original.lua
 [[ "$(hyprctl -j binds | jq -c '[.[]|[.key,.modmask,.keycode,.release]]|sort')" == "$old_bindings" ]]
 if [[ -n "$stock" ]]; then diff -qr "$stock/config" "$HOME/.config/hypr/config"; fi

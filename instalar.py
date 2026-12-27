@@ -39,6 +39,13 @@ OLDSTATE = HOME / ".local/state/dvg-orbita/instalacion.json"
 LAB = os.getenv("XIUH_LAB") == "1"
 CMAKE = "/usr/bin/cmake" if Path("/usr/bin/cmake").is_file() else "cmake"
 POLKIT = "hyprpolkitagent.service"
+AUTH = CONF / "autenticacion"
+AUTH_UNIT = HOME / ".config/systemd/user" / (POLKIT + ".d") / "50-xiuhcoatl.conf"
+AUTH_FILES = (
+    AUTH / "hypr/hyprtoolkit.conf",
+    AUTH / "hyprpolkitagent/hyprpolkitagent.conf",
+    AUTH_UNIT,
+)
 OLD_ROOT = "e409eb70081d4562ad907ba2ac83fee07d5e38677d4bc80cb3bcef0f6badeb26"
 WALLS = {
     HOME / ".local/share/dvg-os/fondos" / f"dvg-{name}.png": SRC / "fondos" / f"{name}.png"
@@ -89,7 +96,7 @@ def safe_path(key):
         not Path(key).is_absolute()
         and ".." not in Path(key).parts
         and (
-            path in {ROOT, ORBIT, CTL, STATUS} or path in WALLS
+            path in {ROOT, ORBIT, CTL, STATUS, AUTH_UNIT} or path in WALLS
             or (path.parent == ENGINES and path.name.startswith("quickshell-qt6."))
             or (path.parent == MODULES and path.suffix == ".py")
             or path.is_relative_to(CONF)
@@ -393,6 +400,91 @@ def check_managed(old):
     require(not bad, "Se conservaron cambios locales. Revisa antes de reemplazar " + ", ".join(bad))
 
 
+def auth_enabled(profile):
+    owned = [relative(path) in profile["files"] for path in AUTH_FILES]
+    require(all(owned) or not any(owned), "Inventario de autenticación incompleto.")
+    return all(owned)
+
+
+def check_auth_idle():
+    require(
+        not any(w.get("class") == "hyprpolkitagent" for w in hypr("clients"))
+        and (LAB or not any(name.startswith("polkit-agent-he") for *_, name in migracion.processes())),
+        "Hay una autorización en curso. Termínala antes de cambiar el tema.",
+    )
+
+
+def clean_auth_dirs():
+    for path in [*(p.parent for p in AUTH_FILES), AUTH]:
+        with contextlib.suppress(OSError):
+            path.rmdir()
+
+
+def reload_agent(running):
+    if LAB:
+        return
+    run(["systemctl", "--user", "daemon-reload"], timeout=20)
+    if running:
+        check_auth_idle()
+        run(["systemctl", "--user", "restart", POLKIT], timeout=12)
+        time.sleep(0.5)
+        require(active(POLKIT), "El agente de Polkit no se inició.")
+
+
+def authentication(old, enable):
+    """Aplica solo la apariencia de Polkit, sin detener la barra ni el escritorio."""
+    require(old is not None, "Activa primero el perfil de Xiuhcóatl.")
+    check_managed(old)
+    enabled = auth_enabled(old)
+    if enabled == enable:
+        print("El tema de autenticación ya está seleccionado.")
+        return
+    ensure_unlocked()
+    check_auth_idle()
+    if enable:
+        rules = HYPR / "xiuhcoatl/rules.lua"
+        require('name = "autenticacion-dvg"' in rules.read_text(), "Actualiza antes el perfil de Xiuhcóatl.")
+        for path in AUTH_FILES:
+            require(not os.path.lexists(path), "Se conservó el archivo sin inventario " + relative(path))
+        for path in (HYPR / "hyprtoolkit.conf", HOME / ".config/hyprpolkitagent/hyprpolkitagent.conf"):
+            require(not os.path.lexists(path), "Ya tienes un tema personal en " + str(path))
+    updated = {**old, "files": old["files"].copy()}
+    sources = {p: (SRC / "autenticacion" / p.name).read_bytes() for p in AUTH_FILES} if enable else {}
+    previous, layout = bindings(), keyboard_layout()
+    running = active(POLKIT)
+    folder = backup([*AUTH_FILES, STATUS])
+    snapshot(folder)
+    print("Respaldo verificado en", folder, flush=True)
+    service_changed = False
+    try:
+        for path in AUTH_FILES:
+            key = relative(path)
+            if enable:
+                write(path, sources[path])
+                updated["files"][key] = hashlib.sha256(sources[path]).hexdigest()
+            else:
+                path.unlink()
+                del updated["files"][key]
+        check_managed(updated)
+        reload(previous, layout)
+        ensure_unlocked()
+        check_auth_idle()
+        service_changed = True
+        reload_agent(running)
+        write_json(STATUS, updated)
+    except BaseException:
+        restore(folder)
+        if enable:
+            clean_auth_dirs()
+        reload()
+        if service_changed:
+            reload_agent(running)
+        raise
+    if not enable:
+        clean_auth_dirs()
+    print("Autenticación DVG activa." if enable else "Aspecto original de autenticación restaurado.")
+
+
 def install(binary, old, engine=None):
     entries = files(binary)
     # Do not take ownership of an existing wallpaper or its symlink. On new
@@ -405,7 +497,7 @@ def install(binary, old, engine=None):
     if old:
         for key in old["files"]:
             dest = safe_path(key)
-            if dest.parent == ENGINES:
+            if dest.parent == ENGINES or dest in AUTH_FILES:
                 entries[dest] = dest
     if engine:
         require(engine.is_file() and os.access(engine, os.X_OK), "Motor local no ejecutable.")
@@ -532,6 +624,10 @@ def remove(old):
     require(old is not None, "No hay una instalación registrada.")
     check_managed(old)
     ensure_unlocked()
+    themed = auth_enabled(old)
+    if themed:
+        check_auth_idle()
+    running = themed and active(POLKIT)
     folder = STATE / old["original"]
     index = snapshot(folder)
     if old.get("old_shell"):
@@ -543,7 +639,8 @@ def remove(old):
         )
     additions = [safe_path(key) for key in old["files"] if key not in index]
     require(
-        all(path.parent in (ENGINES, MODULES, CONF / "shell") for path in additions), "El inventario no coincide con el respaldo."
+        all(path.parent in (ENGINES, MODULES, CONF / "shell") or path in AUTH_FILES for path in additions),
+        "El inventario no coincide con el respaldo."
     )
     safety = backup([safe_path(key) for key in index] + additions)
     print("Respaldo de los cambios y las preferencias en", safety, flush=True)
@@ -554,6 +651,8 @@ def remove(old):
         for path in additions:
             if fingerprint(path) == old["files"][relative(path)]:
                 path.unlink()
+        if themed:
+            clean_auth_dirs()
         for path in (CONF / "shell", CONF, MODULES):
             with contextlib.suppress(OSError):
                 path.rmdir()
@@ -561,6 +660,8 @@ def remove(old):
             ENGINES.rmdir()
         if ROOT.exists():
             reload()
+        if themed:
+            reload_agent(running)
         start_previous(old)
         if old.get("old_shell"):
             for _ in range(80):
@@ -580,6 +681,8 @@ def remove(old):
             migracion.archive(safety)
         restore(safety)
         reload()
+        if themed:
+            reload_agent(running)
         start_new()
         verify_new(False)
         raise
@@ -618,6 +721,7 @@ def main():
     commands = parser.add_mutually_exclusive_group()
     commands.add_argument("--comprobar", action="store_true", help="validar sin instalar")
     commands.add_argument("--estado", action="store_true", help="comprobar la instalación activa")
+    commands.add_argument("--autenticacion", choices=("dvg", "original"), help="cambiar el tema de Polkit")
     commands.add_argument("--quitar", action="store_true", help="restablecer el perfil original")
     parser.add_argument("--binario", type=Path, help="ejecutable dvg-orbita compilado localmente")
     parser.add_argument("--motor", type=Path, help="Quickshell 0.3.2 compilado para el Qt de esta laptop")
@@ -639,12 +743,15 @@ def main():
         old = current()
         if options.quitar:
             remove(old)
+        elif options.autenticacion:
+            authentication(old, options.autenticacion == "dvg")
         elif options.estado:
             require(old is not None, "Sin instalación registrada.")
             check_managed(old)
             snapshot(STATE / old["original"])
             verify(HYPR / "xiuhcoatl", ROOT)
             verify_new(False)
+            print("Tema de autenticación", "DVG" if auth_enabled(old) else "original")
             print("Huellas, configuración y copia original correctas.")
         else:
             preflight()

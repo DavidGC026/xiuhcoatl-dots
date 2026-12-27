@@ -58,6 +58,22 @@ xiuhcoatl-v2 --captura
 
 La activación copia los archivos a la cuenta. Al actualizar el paquete con pacman, ejecuta `xiuhcoatl-v2 --activar` si quieres actualizar también ese perfil. Si activaste el escritorio y quieres volver al anterior, ejecuta `xiuhcoatl-v2 --quitar` dentro de Hyprland antes de desinstalar `xiuhcoatl-v2`. Quitar el paquete por sí solo conserva los datos de usuario.
 
+## Autenticación DVG
+
+El tema opcional de esta rama da un marco carmín y oro a la autorización de Polkit. Usa Fira Sans Medium para los controles e Iosevka Nerd Font Mono para el comando. El botón **Show details** permite revisar la acción y los datos que envía la aplicación. [Hyprpolkitagent 0.2.0](https://github.com/hyprwm/hyprpolkitagent/blob/v0.2.0/src/ui/Dialog.cpp) fija varios rótulos en inglés y abrevia los comandos largos.
+
+Con este perfil ya instalado, ejecuta desde el directorio del proyecto el comando que corresponda, en tu sesión normal de Hyprland.
+
+| Acción | Comando |
+| --- | --- |
+| Aplicar el tema | `python3 -B instalar.py --autenticacion dvg` |
+| Verificar el perfil | `python3 -B instalar.py --estado` |
+| Volver al aspecto anterior | `python3 -B instalar.py --autenticacion original` |
+
+El instalador guarda una copia, comprueba que no haya una autorización pendiente y recarga Hyprland. Si el agente está activo, lo reinicia mediante su servicio de usuario. Conserva el ejecutable de la distribución, PAM y las políticas del sistema. Una configuración personal de Hyprtoolkit o del agente impide aplicar el tema hasta revisarla.
+
+La paleta y las dimensiones viven en `~/.config/xiuhcoatl/autenticacion/`. El archivo `~/.config/systemd/user/hyprpolkitagent.service.d/50-xiuhcoatl.conf` limita esa configuración al servicio. El marco de `hypr/rules.lua` solo se activa para la clase `hyprpolkitagent` cuando está instalada la paleta. Al retirar el perfil completo con `--quitar`, se retira también el tema.
+
 ## Capturas y grabaciones
 
 Abre el selector con **Impr Pant** o con la cámara del centro de control. El botón de grabación del mismo panel entra en video. Al hacer una foto se congela el monitor en memoria. Al cambiar a video se ve la acción en directo. El botón **Grabar** inicia la grabación después de que desaparezca el selector.

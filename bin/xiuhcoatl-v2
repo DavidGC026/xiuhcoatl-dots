@@ -54,6 +54,7 @@ def main():
     group.add_argument("--comprobar", action="store_true", help="validar las dependencias y la configuración Lua")
     group.add_argument("--activar", action="store_true", help="respaldar el perfil compatible y cambiar a 2.1.0")
     group.add_argument("--estado", action="store_true", help="comprobar el escritorio activado")
+    group.add_argument("--autenticacion", choices=("dvg", "original"), help="cambiar el tema de Polkit")
     group.add_argument("--quitar", action="store_true", help="restaurar el perfil previo del usuario")
     parser.add_argument("--version", action="version", version="Xiuhcóatl 2.1.0")
     args = parser.parse_args()
@@ -79,6 +80,8 @@ def main():
             cmd += ["--comprobar"]
         elif args.estado:
             cmd += ["--estado"]
+        elif args.autenticacion:
+            cmd += ["--autenticacion", args.autenticacion]
         elif args.quitar:
             cmd += ["--quitar"]
         else:

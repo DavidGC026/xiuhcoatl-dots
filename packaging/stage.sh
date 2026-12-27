@@ -16,6 +16,7 @@ install -m644 instalar.py migracion.py hyprland.lua hypridle.conf hyprlock.conf 
 install -Dm644 assets/dvg_orbitron.ttf "$dest/assets/dvg_orbitron.ttf"
 install -Dm644 qml/{Caption,Glyph,Mark}.qml -t "$dest/qml"
 install -Dm644 hypr/*.lua -t "$dest/hypr"
+install -Dm644 autenticacion/*.conf -t "$dest/autenticacion"
 install -Dm644 fondos/{taberna,castillo}.png -t "$dest/fondos"
 install -Dm644 shell/*.qml -t "$dest/shell"
 install -Dm644 shell/dock/*.png -t "$dest/shell/dock"
