@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as QQC
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
@@ -228,23 +227,24 @@ PanelWindow {
                             fillMode:Image.PreserveAspectFit
                             asynchronous:true
                         }
-                        MouseArea {
+                        Accessible.role:Accessible.Button
+                        Accessible.name:trayMouse.tip
+                        Accessible.onPressAction:trayMouse.activate(Qt.LeftButton)
+                        HintArea {
                             id:trayMouse
-                            anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor
+                            tip:trayIcon.modelData.tooltipTitle || trayIcon.modelData.title || trayIcon.modelData.id
                             acceptedButtons:Qt.AllButtons
-                            onClicked: ev=>{
+                            onClicked: ev=>activate(ev.button)
+                            function activate(button) {
                                 const t=trayIcon.modelData
-                                if(ev.button===Qt.MiddleButton) t.secondaryActivate()
-                                else if((t.onlyMenu || ev.button===Qt.RightButton) && t.hasMenu) {
+                                if(button===Qt.MiddleButton) t.secondaryActivate()
+                                else if((t.onlyMenu || button===Qt.RightButton) && t.hasMenu) {
                                     const at=trayIcon.mapToItem(bar.contentItem,0,trayIcon.height)
                                     t.display(bar,Math.round(at.x),Math.round(at.y+6))
                                 } else t.activate()
                             }
                             onWheel: ev=>trayIcon.modelData.scroll(ev.angleDelta.y,false)
                         }
-                        QQC.ToolTip.visible:trayMouse.containsMouse
-                        QQC.ToolTip.text:modelData.tooltipTitle || modelData.title || modelData.id
-                        QQC.ToolTip.delay:550
                     }
                 }
             }

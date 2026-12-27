@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as QQC
 
 Rectangle {
     id: chip
@@ -49,16 +48,11 @@ Rectangle {
     Accessible.role:Accessible.Button
     Accessible.name:tip || text
     Accessible.onPressAction:clicked()
-    MouseArea {
+    HintArea {
         id:mouse
-        anchors.fill:parent
-        hoverEnabled:true
-        cursorShape:Qt.PointingHandCursor
+        tip:chip.tip
         acceptedButtons:Qt.LeftButton|Qt.MiddleButton|Qt.RightButton
         onClicked: ev=>{ if(ev.button===Qt.LeftButton)chip.clicked();else chip.alternate() }
         onWheel: wheel=>chip.scrolled(Math.sign(wheel.angleDelta.y))
     }
-    QQC.ToolTip.visible: hovered && tip.length>0 && !mouse.pressed
-    QQC.ToolTip.text: tip
-    QQC.ToolTip.delay: 550
 }
