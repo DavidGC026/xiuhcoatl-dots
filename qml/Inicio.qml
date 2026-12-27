@@ -30,7 +30,9 @@ Item {
         readonly property real base:height-602*u
         readonly property real center:width/2
         readonly property real spread:Math.min(width*.133,286*u)
-        readonly property bool musical:!!playback.track.key && !sphere.activity && !slim
+        // The bridge decides whether a track may be shown. The activity
+        // file reaches Home later and must not replace it on record/pause.
+        readonly property bool musical:!!playback.track.key && !slim
         MusicLink {
             id:playback
             watching:!deck.preview && desk.exposed && !scene.slim

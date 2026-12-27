@@ -10,7 +10,7 @@ Item {
     property int fps:24
     property bool running: true
     readonly property bool low: deck.appearance.rest!==false && deck.meters.battery>=0 && deck.meters.battery<=18 && !deck.meters.plugged
-    readonly property string activity: deck.appearance.activity || ""
+    property string activity: deck.appearance.activity || ""
     readonly property string activityText:({listening:"Escuchando",thinking:"Procesando",recording:"Grabando",paused:"En pausa",transfer:"Transferencia lista"})[activity] || ""
     readonly property int light:({listening:5,thinking:2,recording:6,paused:1,transfer:7})[activity] ?? deck.tint
     readonly property int staticTint:({listening:1,thinking:2,recording:0,paused:1,transfer:3})[activity] ?? deck.tint

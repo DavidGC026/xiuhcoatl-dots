@@ -32,8 +32,12 @@ Scope {
     onPlayersChanged:if(preferred && !players.includes(preferred))preferred=null
     readonly property bool available:!!player && (player.isPlaying ||
         (player.playbackState===MprisPlaybackState.Paused && !!(player.trackTitle || player.trackArtist)))
-    readonly property bool privacy:controller.isRecording && controller.options.privacy
-    readonly property bool showTrack:available && controller.options.orbMusic && !controller.orbState && !privacy
+    // Recording can coexist with the player. Notification privacy remains
+    // independent, and only explicitly opted-in profiles expose track data.
+    readonly property bool privacy:controller.isRecording &&
+        !(controller.options.orbMusic && controller.options.musicInRecordings)
+    readonly property bool showTrack:available && controller.options.orbMusic && !privacy &&
+        (controller.isRecording || !controller.orbState)
     readonly property bool canCount:!!player?.positionSupported && !!player?.lengthSupported && player.length>0
     readonly property bool canSeek:canCount && !!player?.canSeek
     readonly property string trackKey:player ? player.dbusName+"#"+player.uniqueId : ""
@@ -55,6 +59,7 @@ Scope {
     }
     readonly property string description:JSON.stringify(!showTrack ? {enabled:controller.options.orbMusic && !privacy} : {
         enabled:true, key:trackKey, playing:player.isPlaying,
+        capture:controller.isRecording?controller.orbState:"",
         title:(player.trackTitle || player.identity || "Música").slice(0,240),
         artist:(player.trackArtist || player.trackAlbum || player.identity || "").slice(0,200),
         art:cover, canToggle:player.canTogglePlaying, previous:player.canGoPrevious, next:player.canGoNext,

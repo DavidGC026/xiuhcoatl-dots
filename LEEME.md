@@ -120,7 +120,11 @@ Pulsa la nota, haz clic derecho en el disco o usa **Super + M** para acceder al 
 
 En **Ajustes → Apariencia**, **Música en Órbita** activa el widget y **Pulso musical** permite que las barras sigan el nivel de la salida predeterminada de PipeWire. Esa salida puede mezclar varias aplicaciones. El medidor usa valores de nivel, sin abrir el micrófono ni guardar audio. Al desactivar el pulso se conserva la animación del disco. Para detener también el giro, desactiva el movimiento en **Personalizar Órbita**. Al pausar, cubrir Inicio o activar el reposo por batería, se detienen el medidor y el giro.
 
-El botón de ondas conserva el acceso a Jarvis o a la aplicación vinculada. Cuando están activos los estados de Órbita, Jarvis, las transferencias y las grabaciones tienen prioridad. La privacidad de grabación oculta la información de la pista incluso si desactivas los estados.
+El botón de ondas conserva el acceso a Jarvis o a la aplicación vinculada. Cuando están activos los estados de Órbita, las señales del asistente y las transferencias ocupan temporalmente el espacio del reproductor.
+
+**Mostrar música al grabar** se configura desde **Super + M** o **Ajustes → Grabación**. Al activarlo, el disco, la portada, el título y el artista permanecen visibles mientras grabas el escritorio. Si usas los estados de Órbita, una pequeña etiqueta indica **REC** o **PAUSA**. El movimiento sigue la reproducción, aunque pauses el video. Si desactivas la opción, Xiuhcóatl oculta los datos de la pista hasta que termines de grabar. En un perfil nuevo la opción empieza desactivada.
+
+**Privacidad al grabar** sigue controlando los avisos por separado. Para incluir el sonido en el MP4, pulsa **Impr Pant → Grabación → Sin audio → Sistema**, elige la zona y pulsa **Grabar**. También puedes [grabar el movimiento sin sonido](docs/Musica-al-grabar.mp4). Pulsa **Impr Pant** de nuevo para detener y guardar.
 
 `shell/MusicBridge.qml` comunica el estado y los controles con `music.cpp` por un socket privado de la sesión. `qml/MusicOrbit.qml` dibuja los controles de Inicio. El disco acepta portadas locales PNG, JPEG, WebP o BMP de hasta 16 MiB y 20 megapíxeles. La carga se hace en segundo plano. Las URL remotas quedan fuera y la información de las pistas no se escribe en las preferencias.
 
@@ -180,7 +184,7 @@ Si dispones de la configuración original de 1.1.2, puedes comprobar también la
 
 La prueba usa un directorio temporal, un bus privado, un monitor virtual y dos arranques de Hyprland. Comprueba el inicio automático, las 91 combinaciones, los 21 paneles, la apertura y cancelación del selector, la pausa y reanudación de un video, su guardado con **Impr Pant** y la miniatura del historial, una ventana de prueba, el regreso desde Inicio, las notificaciones y la reversión. El entorno aislado omite los servicios de acceso a cuentas, el agente de autorización y los cambios de hardware. La prueba no autentica al usuario ni suspende el equipo.
 
-Al ejecutar la prueba desde el código fuente con `python-dbus` y `python-gobject`, también se crean dos sesiones MPRIS de prueba en el bus privado. Ambas son silenciosas. Se comprueban la selección automática, la portada, la pausa, los cambios de pista, la posición y el regreso tras una señal de Jarvis. La demostración usa nombres ficticios, un fondo de DVG como portada y una señal de prueba en una salida virtual.
+Al ejecutar la prueba desde el código fuente con `python-dbus` y `python-gobject`, también se crean dos sesiones MPRIS de prueba en el bus privado. Ambas son silenciosas. Se comprueban la selección automática, la portada, la pausa, los cambios de pista, la posición, la visibilidad durante la grabación, la privacidad de avisos y el regreso tras una señal de Jarvis. La demostración usa nombres ficticios, un fondo de DVG como portada y una señal de prueba en una salida virtual.
 
 ## Migrar la instalación DVG 1.x compatible
 

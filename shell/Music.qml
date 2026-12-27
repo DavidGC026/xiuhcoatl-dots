@@ -180,6 +180,7 @@ Column {
         active:Hub.options.orbMusic
         onClicked:Hub.options.orbMusic=!active
     }
+    MusicRecording {small:true}
     LineItem {
         visible:Hub.players.length>1 || !!music.bridge.preferred
         glyph:"voice";title:"Elegir automáticamente";small:true

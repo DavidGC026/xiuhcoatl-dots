@@ -55,6 +55,7 @@ La rama local `feat/musica-orbita` convierte la esfera de Inicio en un reproduct
 - Abre Inicio con **Alt + F1**. Haz clic en el centro para pausar o continuar. Arrastra el aro exterior o la barra para cambiar de posición.
 - Pulsa la nota musical o **Super + M** para elegir el reproductor y ver sus controles. El botón de ondas abre la aplicación vinculada a Órbita.
 - En **Ajustes → Apariencia** puedes desactivar **Pulso musical** o volver a la esfera habitual con **Música en Órbita**.
+- Para [grabar el disco en movimiento](docs/Musica-al-grabar.mp4), activa **Mostrar música al grabar** en **Super + M** o en **Ajustes → Grabación**. Puedes mantener los avisos ocultos. Si quieres incluir el sonido, elige **Sistema** en el selector de grabación.
 
 ## Centro de control
 

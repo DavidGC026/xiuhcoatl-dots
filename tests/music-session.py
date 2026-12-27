@@ -3,6 +3,7 @@
 
 import json
 import os
+import runpy
 import socket
 import subprocess
 import sys
@@ -61,6 +62,47 @@ def native(msg):
     return ".dvg_prueba#" in msg.get("key", "")
 
 
+def check_capture(song):
+    # Exercise the same IPC notifications produced by the recording worker.
+    ctl = runpy.run_path(str(Path.home() / ".local/bin/xiuhcoatl"))["ctl"]
+    prefs = Path.home() / ".config/xiuhcoatl/preferencias.json"
+    # JsonAdapter keeps in-memory values for omitted keys. A fresh profile
+    # can omit all three, so write their defaults explicitly when restoring.
+    original = {"privacy": True, "musicInRecordings": False, "orbSignals": True}
+    original.update(json.loads(prefs.read_bytes()))
+
+    def save(payload):
+        temp = prefs.with_suffix(".test")
+        temp.write_text(json.dumps(payload))
+        temp.replace(prefs)
+
+    try:
+        ctl("capture", '{"phase":"starting","audio":"off"}')
+        hidden = receive(lambda m: m.get("enabled") is False, "Privacidad inicial de la pista")
+        assert hidden == {"enabled": False}
+        options = dict(original, musicInRecordings=True, privacy=True)
+        save(options)
+        for phase in ("recording", "paused", "recording"):
+            ctl("capture", json.dumps({"phase": phase, "audio": "off"}))
+            state = receive(
+                lambda m, expected=phase: m.get("capture") == expected, "Música al grabar o pausar"
+            )
+            assert state["playing"] and state["key"] == song["key"]
+            assert state["title"] == song["title"] and state["art"] == song["art"]
+            assert json.loads(ctl("indicators"))["quiet"]
+        # Opting out must hide the track even with notification privacy and
+        # orb alerts both disabled.
+        options.update(musicInRecordings=False, privacy=False, orbSignals=False)
+        save(options)
+        hidden = receive(lambda m: m.get("enabled") is False, "Ocultar al grabar sin señales")
+        assert hidden == {"enabled": False}
+    finally:
+        save(original)
+        ctl("capture", "{}")
+    receive(lambda m: native(m) and m.get("capture") == "", "Regreso a la pista al guardar")
+    print("La música se conserva al grabar y pausar. La privacidad de avisos sigue independiente.")
+
+
 try:
     send("watch", visible=True, motion=False)
     receive(lambda m: m.get("enabled") and "key" not in m, "Reposo sin reproductor")
@@ -70,6 +112,7 @@ try:
         "Faltó la portada de la canción",
     )
     assert song["duration"] == 224 and song["art"].startswith("file:///")
+    check_capture(song)
     send("toggle", key=song["key"])
     receive(lambda m: native(m) and not m["playing"], "Pausa")
     send("seek", key=song["key"], fraction=0.5)

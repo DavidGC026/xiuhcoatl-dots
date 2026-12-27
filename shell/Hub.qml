@@ -210,6 +210,7 @@ Singleton {
             property bool orbRest:true
             property bool orbMusic:true
             property bool musicPulse:true
+            property bool musicInRecordings:false
             property bool batteryAlerts:true
             onBatteryAlertsChanged:warning.restart()
             property bool autoUpdates:true

@@ -33,6 +33,7 @@ Item {
             anchors.fill:parent
             u:root.u;gold:root.gold;deep:root.deep
             interactive:false
+            activity:""
             running:dial.running && !dial.hasCover
             fps:dial.fps
             Accessible.ignored:true
@@ -112,6 +113,39 @@ Item {
         }
     }
 
+    // The top corner stays outside the dial. Pausing the video does not
+    // pause playback or change the size and position of the controls.
+    Rectangle {
+        id:captureBadge
+        objectName:"musicCapture"
+        readonly property bool paused:root.track.capture==="paused"
+        visible:paused || root.track.capture==="recording"
+        anchors.right:parent.right;anchors.rightMargin:9*root.u
+        y:12*root.u;width:82*root.u;height:29*root.u;radius:height/2
+        color:paused?"#f524170d":"#f51e0910"
+        border.color:paused?"#e8ad57":"#ef4362"
+        Accessible.role:Accessible.StaticText
+        Accessible.name:paused?"Grabación en pausa":"Grabando pantalla"
+        Row {
+            anchors.centerIn:parent;spacing:7*root.u
+            Rectangle {
+                anchors.verticalCenter:parent.verticalCenter
+                width:9*root.u;height:width;radius:width/2
+                color:"#ff4260";visible:!captureBadge.paused
+            }
+            Glyph {
+                anchors.verticalCenter:parent.verticalCenter
+                name:"pause";solid:true;width:13*root.u
+                visible:captureBadge.paused;ink:"#ffcc76"
+            }
+            Caption {
+                color:captureBadge.paused?"#ffda90":"#ffd7db"
+                text:captureBadge.paused?"PAUSA":"REC"
+                font.pixelSize:Math.max(9,13*root.u);font.weight:Font.DemiBold
+                font.letterSpacing:root.u
+            }
+        }
+    }
     Rectangle {
         id:consolePanel
         anchors.bottom:parent.bottom
