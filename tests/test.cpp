@@ -38,6 +38,10 @@ class Checks : public QObject {
         auto* item = lookup(name);
         QVERIFY2(item, qPrintable(name));
         QVERIFY(item->isVisible());
+        // A new Repeater has all its delegates before Row/Grid lays them out.
+        // Resolve their coordinates before synthesizing the mouse click.
+        if (auto* parent = item->parentItem())
+            parent->ensurePolished();
         QTest::mouseClick(view, button, Qt::NoModifier, center(item));
         QCoreApplication::processEvents();
     }

@@ -63,12 +63,12 @@ hl.bind(mainMod .. " + L", xiuh("lock"), d("Sistema: Bloquear sesión", { repeat
 hl.bind(mainMod .. " + SHIFT + N", xiuh("dnd"), d("Sistema: No molestar"))
 hl.bind(mainMod .. " + K", hl.dsp.exec_cmd("dvg-pantallas"), d("Sistema: Pantallas en red"))
 
-hl.bind("Print", xiuh("screenshot"), d("Captura: Captura de región"))
-hl.bind("SHIFT + Print", xiuh("screenshot --edit"), d("Captura: Región y editar"))
+hl.bind("Print", xiuh("screenshot"), d("Captura: Selector de captura y grabación"))
+hl.bind("SHIFT + Print", xiuh("screenshot --edit"), d("Captura: Seleccionar y editar"))
 hl.bind("SUPER + Print", xiuh("screenshot --full"), d("Captura: Pantalla completa"))
 hl.bind("SUPER + SHIFT + Print", xiuh("screenshot --full --edit"), d("Captura: Pantalla completa y editar"))
 hl.bind(mainMod .. " + ALT + R", xiuh("record pantalla"), d("Captura: Grabar pantalla (iniciar / detener)"))
-hl.bind(mainMod .. " + ALT + SHIFT + R", xiuh("record region"), d("Captura: Grabar región (iniciar / detener)"))
+hl.bind(mainMod .. " + ALT + SHIFT + R", xiuh("record region"), d("Captura: Seleccionar zona de grabación / detener"))
 hl.bind(mainMod .. " + SHIFT + C", xiuh("color"), d("Captura: Selector de color (copia el hex)"))
 
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("playerctl play-pause"), d("Multimedia: Reproducir / pausar", { locked = true }))

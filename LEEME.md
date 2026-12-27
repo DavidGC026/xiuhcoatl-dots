@@ -1,4 +1,4 @@
-# Guía técnica de Xiuhcóatl 2.0
+# Guía técnica de Xiuhcóatl 2.0.1
 
 Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles del sistema, la capa de escritorio Órbita y el cajón de aplicaciones. La versión 2.0 funciona de forma independiente de Serpantinum. La [portada](README.md) explica el origen del nombre y la navegación básica.
 
@@ -12,6 +12,7 @@ Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles de
 | Barra y escritorio | `shell/shell.qml`, `shell/Hub.qml`, `shell/Bar.qml`, `shell/Desktop.qml`, `shell/Dock.qml` | Quickshell crea capas por monitor. La barra permite ir a Inicio con el ratón. El dock se repliega cuando hay ventanas y vuelve al acercar el puntero al borde inferior. |
 | Reloj y ajustes | `shell/Herald.qml`, `shell/Clocks.qml`, `shell/SettingsPage.qml`, `shell/Agenda.qml`, `shell/Walls.qml` | Reloj heráldico, digital u oculto, calendario y fondos. Elige una imagen de la carpeta DVG o de su subcarpeta `medievales`. |
 | Paneles | `shell/Panels.qml`, `shell/Control.qml`, `shell/RadioPage.qml`, `shell/Sound.qml`, `shell/Music.qml`, `shell/Power.qml` | Red, Bluetooth, PipeWire, brillo, reproductores MPRIS y sesión. Las acciones de energía requieren un segundo botón de confirmación. |
+| Capturas y grabaciones | `bin/xiuhcoatl`, `capture.cpp`, `capture.h`, `windowrecord.cpp`, `qml/Capture.qml`, `qml/CaptureBar.qml` | El selector comparte los modos de foto y video por monitor. Grim proporciona la imagen. wf-recorder graba una zona o el monitor y FFmpeg codifica la ventana elegida mediante Wayland. |
 | Avisos y listas | `shell/Notice.qml`, `shell/Inbox.qml`, `shell/HeadsUp.qml`, `shell/Lists.qml` | Notificaciones, indicadores breves, ventanas, atajos e historial. El panel de portapapeles consulta `cliphist` al abrirse. |
 | Inicio persistente | `supervisor.cpp`, `home.cpp`, `home.h`, `qml/Inicio.qml` | Una capa inferior muestra hasta seis aplicaciones, la esfera y dos medidores. Recibe clics en controles concretos. El supervisor usa eventos de Hyprland para pausar la esfera cuando una ventana a pantalla completa o el mosaico cubren el escritorio. |
 | Aplicaciones | `main.cpp`, `catalog.cpp`, `qml/Main.qml`, `qml/TopBar.qml`, `qml/Drawer.qml`, `qml/Tile.qml`, `qml/ActionMenu.qml` | GIO enumera los archivos `.desktop` visibles. El buscador admite nombres, categorías y alias. Las entradas de Waydroid se agrupan en Android. |
@@ -24,11 +25,37 @@ Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles de
 
 La referencia de prueba es Linux x86-64 con Hyprland 0.57.2 en modo Lua, Qt 6.12.1, Quickshell 0.3.2 y systemd de usuario.
 
-- **Compilación.** CMake 3.22 o superior, Ninja, C++20, pkg-config, Qt 6.7 o superior con Quick, OpenGL, SVG, Network y Test, LayerShellQt y GIO Unix.
+- Se compila con CMake 3.22 o superior, Ninja, C, C++20, pkg-config, Qt 6.7 o superior con Quick, OpenGL, SVG, Network y Test, LayerShellQt y GIO Unix. Se necesitan `wayland-client`, `wayland-scanner` y los XML de `wayland-protocols` para `ext-foreign-toplevel-list-v1`, `ext-image-capture-source-v1` y `ext-image-copy-capture-v1`.
 - **Sesión.** Python 3, Hyprland con `hyprctl`, Quickshell con sus módulos de Wayland, Hyprland, Bluetooth, red, bandeja, notificaciones, MPRIS, PipeWire y UPower. Se usan también `hypridle`, `hyprlock`, `hyprpolkitagent`, `loginctl`, `systemctl`, `busctl`, `gtk-launch`, Kitty y las utilidades XDG.
 - **Controles.** `wpctl`, `playerctl`, `pavucontrol`, NetworkManager con `nmtui`, BlueZ, `kcmshell6` para la gestión avanzada, `notify-send`, `cliphist` y `wl-clipboard`. El brillo se ajusta mediante logind y un dispositivo de `/sys/class/backlight`.
-- **Capturas.** Grim, Slurp, Satty, ImageMagick y wf-recorder. La carpeta de destino se resuelve con `xdg-user-dir`.
+- Para capturar se usan Grim con soporte de `-T`, Satty, wf-recorder, FFmpeg con libx264, AAC y PulseAudio, `pactl` y las utilidades de wl-clipboard. El cuentagotas usa Slurp e ImageMagick.
 - **Opcionales.** Fira Sans, Noto Serif, Waydroid, Jarvis, Tanatl, Temoa, DVG Software, DVG Pantallas, Mission Center y Filelight. Los nombres de aplicaciones y los iconos se pueden adaptar.
+
+## Capturas y grabaciones
+
+Abre el selector con **Impr Pant** o con la cámara del centro de control. El botón de grabación del mismo panel entra en video. Al hacer una foto se congela el monitor en memoria. Al cambiar a video se ve la acción en directo. El botón **Grabar** inicia la grabación después de que desaparezca el selector.
+
+| Tecla o gesto | Resultado |
+| --- | --- |
+| **C** o **G** | Cambia entre foto y video, manteniendo la zona marcada. |
+| **R**, **P**, **V** o **1**, **2**, **3** | Activa Recorte, Pantalla completa o Ventana. |
+| Arrastre, bordes y centro | Dibuja, redimensiona y mueve el recorte. **Ctrl + arrastre** inicia uno nuevo. |
+| Flechas en Recorte | Mueve la selección. **Ctrl** ajusta el tamaño y **Mayús** usa pasos de diez. |
+| Clic o **Tab** en Ventana | Elige una aplicación. **Mayús + Tab** retrocede cuando hay varias. |
+| **Espacio** o clic en la marca Xiuhcóatl | Pasa la barra arriba o abajo. |
+| **E** en Captura | Activa o desactiva la edición posterior en Satty. |
+| **Intro** o botón de acción | Guarda la captura, abre el editor o inicia el video, según las opciones. |
+| **Esc**, clic derecho en el escritorio o repetir **Impr Pant** | Cierra el selector sin guardar ni modificar el portapapeles. |
+| **Mayús + Impr Pant** | Abre el selector con **Editar** activado. |
+| **Super + Impr Pant** | Captura todos los monitores directamente. Añade **Mayús** para editar. |
+| **Super + Alt + R** | Graba el monitor activo o detiene una grabación en curso. |
+| **Super + Alt + Mayús + R** | Abre Grabación en Recorte o detiene el video activo. |
+
+En **Pantalla completa** se selecciona el monitor bajo el puntero. Las zonas se limitan a un monitor. **Ventana** usa el identificador de la aplicación que entrega Hyprland. Una foto de ventana se toma al seleccionarla, aunque otra ventana cubra una parte. El video sigue a la aplicación si se mueve, mantiene el tamaño inicial si cambia de dimensiones y finaliza si se cierra. Si el compositor no entrega la ventana se informa del fallo. Para grabar un juego o un área fija, también puedes usar Recorte.
+
+Los PNG van a `$(xdg-user-dir PICTURES)/Capturas de pantalla/` y se copian al portapapeles. En modo **Editar**, Satty controla el guardado y la copia. Los MP4 van a `$(xdg-user-dir VIDEOS)/Grabaciones/`. Las dimensiones de video se ajustan a píxeles pares. Elige **Sistema** para la salida predeterminada o **Micrófono** para la entrada predeterminada. Cada apertura empieza en **Sin audio**. Si la fuente elegida no está disponible, la grabación se cancela. Pulsa el cuadrado rojo de la barra para guardar el video.
+
+Desde una terminal, `xiuhcoatl screenshot` abre el selector y `xiuhcoatl record selector` entra en Grabación. `xiuhcoatl recording` consulta el estado. `xiuhcoatl record stop` solo detiene el video que esté activo.
 
 ## Compilar y ensayar
 
@@ -69,7 +96,7 @@ Con KWin Wayland, dbus-run-session, jq y Kitty instalados, ejecuta la prueba des
 tests/sesion.sh build/dvg-orbita
 ```
 
-La prueba usa un directorio temporal, un bus privado, un monitor virtual y dos arranques de Hyprland. Comprueba el inicio automático, las 91 combinaciones, los 14 paneles, una ventana de prueba, el regreso desde Inicio, las notificaciones y la reversión. El entorno aislado omite los servicios de acceso a cuentas, el agente de autorización y los cambios de hardware. La prueba no autentica al usuario ni suspende el equipo.
+La prueba usa un directorio temporal, un bus privado, un monitor virtual y dos arranques de Hyprland. Comprueba el inicio automático, las 91 combinaciones, los 14 paneles, la apertura y cancelación del selector, una ventana de prueba, el regreso desde Inicio, las notificaciones y la reversión. El entorno aislado omite los servicios de acceso a cuentas, el agente de autorización y los cambios de hardware. La prueba no autentica al usuario ni suspende el equipo.
 
 ## Migrar la instalación DVG 1.x compatible
 

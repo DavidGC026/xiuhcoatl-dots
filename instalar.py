@@ -191,7 +191,7 @@ def preflight():
     )
     if not LAB:
         deps += (
-            "loginctl busctl hyprlock hypridle systemctl xdg-user-dir kitty satty wf-recorder magick".split()
+            "loginctl busctl hyprlock hypridle systemctl xdg-user-dir kitty satty wf-recorder magick ffmpeg pactl".split()
         )
         require(Path("/usr/lib/systemd/user/hyprpolkitagent.service").is_file(), "Falta hyprpolkitagent.")
         require(
@@ -476,7 +476,7 @@ def install(binary, old, engine=None):
         verify_new(remote)
         if not old:
             meta["archived"] = migracion.archive(folder)
-        meta.update({"version": "2.0.0", "files": {relative(p): fingerprint(p) for p in entries}})
+        meta.update({"version": "2.0.1", "files": {relative(p): fingerprint(p) for p in entries}})
         write_json(STATUS, meta)
         check_managed(meta)
         print("Xiuhcóatl instalado. Atajos activos", sum(bindings().values()))

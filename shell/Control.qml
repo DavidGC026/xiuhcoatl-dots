@@ -69,8 +69,8 @@ Column {
         id:tools
         width:parent.width;spacing:7
         component Tool:Chip {width:Math.floor((tools.width-35)/6);height:44}
-        Tool {glyph:"camera";tip:"Capturar región";onClicked:Hub.act(["panel-action","screenshot"]);onAlternate:Hub.act(["panel-action","screenshot","--full"])}
-        Tool {glyph:Hub.isRecording?"stop":"record";tip:Hub.isRecording?"Detener grabación":"Grabar pantalla";destructive:Hub.isRecording;active:Hub.isRecording;onClicked:Hub.act(["panel-action","record"])}
+        Tool {glyph:"camera";tip:"Captura y grabación · Impr Pant";onClicked:Hub.act(["panel-action","screenshot"]);onAlternate:Hub.act(["panel-action","screenshot","--full"])}
+        Tool {glyph:Hub.isRecording?"stop":"record";tip:Hub.isRecording?"Detener grabación":"Elegir qué grabar";destructive:Hub.isRecording;active:Hub.isRecording;onClicked:Hub.act(Hub.isRecording?["record","stop"]:["panel-action","record"])}
         Tool {glyph:"drop";tip:"Copiar color";onClicked:Hub.act(["panel-action","color"])}
         Tool {glyph:"keyboard";tip:"Atajos";onClicked:Hub.sub("shortcuts")}
         Tool {glyph:"lock";tip:"Bloquear";onClicked:Hub.act(["lock"])}

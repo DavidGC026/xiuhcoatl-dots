@@ -29,15 +29,26 @@ Hyprland sigue gestionando las ventanas. Quickshell dibuja la barra y los panele
 | Abrir los ajustes | Clic derecho en **Inicio** | **Super + H** |
 | Controlar el brillo, el audio y las conexiones | Pulsa los deslizadores de la barra | **Super + B** |
 | Abrir el calendario | Pulsa la hora | **Super + S** |
+| Hacer una captura o iniciar una grabación | Abre la cámara del centro de control | **Impr Pant** |
 | Ver todos los atajos | En el centro de control, pulsa el teclado | **Super + F1** |
 
 ![Cajón de aplicaciones con búsqueda, categorías de Linux y Android y una fila de favoritas](docs/Aplicaciones.png)
 
 Con clic derecho en una aplicación puedes colocarla en Inicio, fijarla entre las favoritas o vincularla a la esfera. Si tienes instalado Jarvis, puedes abrirlo desde ahí. Las aplicaciones de Waydroid aparecen en la pestaña Android cuando el sistema publica sus accesos.
 
+## Capturas y grabaciones
+
+Pulsa **Impr Pant**. Elige **Recorte**, **Pantalla completa** o **Ventana**. Puedes pasar de **Captura** a **Grabación** sin perder el encuadre. El marco dorado indica una foto y el carmín indica video.
+
+![Selector de Xiuhcóatl en Captura y Grabación, con los tres modos y los controles de edición y audio](docs/Selector-DVG.png)
+
+Arrastra para marcar la zona. Usa los tiradores para ajustar los bordes o mueve el recorte desde el centro. **Espacio** cambia la barra de lado. **Intro** confirma y **Esc** cancela.
+
+La captura se guarda en PNG y se copia al portapapeles. Activa **Editar** para abrirla en Satty antes de guardar. Los videos se graban en MP4, inicialmente sin audio. Para terminar, pulsa el cuadrado rojo de la barra superior o **Super + Alt + R**. [Ver atajos, destinos y opciones de audio](LEEME.md#capturas-y-grabaciones).
+
 ## Prueba la versión independiente
 
-Desde la carpeta que contiene `CMakeLists.txt`, compila y abre una vista previa en una ventana. Necesitas CMake, Ninja, un compilador C++20, Qt 6, LayerShellQt y GIO.
+Desde la carpeta que contiene `CMakeLists.txt`, compila y abre una vista previa en una ventana. Necesitas CMake, Ninja, compiladores de C y C++20, Qt 6, LayerShellQt, GIO, Python 3 y los componentes de Wayland indicados en la [guía técnica](LEEME.md#dependencias).
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDVG_TESTS=ON

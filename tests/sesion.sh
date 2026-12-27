@@ -91,6 +91,18 @@ for page in system settings clocks calendar wallpaper volume network bluetooth m
     hyprctl layers -j | jq -e '[..|objects|select(.namespace=="xiuhcoatl-panel")]|length==1' >/dev/null
 done
 xiuhcoatl panel power
+# Exercise the actual overlay on this session's private display, including a
+# second invocation to close it without publishing anything to the clipboard.
+xiuhcoatl screenshot >selector.log 2>&1 &
+shot=$!
+selector_visible() {
+    hyprctl -j layers | jq -e '[..|objects|select(.namespace=="dvg-captura")]|length==1' >/dev/null
+}
+for _ in {1..45};do selector_visible && break; sleep .1; done
+selector_visible || { cat selector.log; exit 1; }
+xiuhcoatl screenshot
+wait "$shot"
+if selector_visible;then echo "El selector no se cerró."; exit 1; fi
 hyprctl dispatch 'hl.dsp.exec_cmd([[kitty -c NONE --title Laboratorio /usr/bin/sleep 60]])' >/dev/null
 for _ in {1..35}; do xiuhcoatl estado|grep -q 'Inicio cubierto' && break; sleep .1; done
 xiuhcoatl estado|grep 'Inicio cubierto'
@@ -109,4 +121,4 @@ python3 -B "$src/instalar.py" --quitar
 cmp "$cfg" original.lua
 hyprctl -j binds|jq -e 'length==2' >/dev/null
 [[ ! -e "$HOME/.local/bin/xiuhcoatl" ]]
-echo "Inicio automático, 14 paneles, 91 atajos, regreso, avisos y reversión correctos."
+echo "Inicio automático, 14 paneles, selector, 91 atajos, regreso, avisos y reversión correctos."

@@ -45,3 +45,10 @@ hl.window_rule({
   center = true,
   size = "85% 85%",
 })
+
+-- No mostrar el fundido del selector en los primeros fotogramas del vídeo.
+hl.layer_rule({
+  name = "captura-inmediata",
+  match = { namespace = "^dvg-captura$" },
+  no_anim = true,
+})
