@@ -91,6 +91,30 @@ class CaptureTests(unittest.TestCase):
             app.record("stop")
             spawn.assert_not_called()
 
+    def test_print_stops_recording_without_showing_the_selector(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(app, "RT", Path(temp)), \
+             patch.object(app, "active_recording", return_value={"pid": 1234}), \
+             patch.object(app.os, "kill") as signal, patch.object(app, "screenshot") as selector:
+            app.main(["screenshot"])
+            signal.assert_called_once_with(1234, app.signal.SIGINT)
+            selector.assert_not_called()
+            # The application being recorded can close just as Print is pressed.
+            signal.side_effect = ProcessLookupError()
+            app.main(["screenshot"])
+            selector.assert_not_called()
+
+    def test_photo_shortcuts_still_work_while_recording(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(app, "RT", Path(temp)), \
+             patch.object(app, "active_recording", return_value={"pid": 1234}) as active, \
+             patch.object(app.os, "kill") as signal, patch.object(app, "screenshot") as selector:
+            for flags in (["--edit"], ["--full"], ["--full", "--edit"]):
+                app.main(["screenshot", *flags])
+                selector.assert_called_with(flags)
+            active.return_value = None
+            app.main(["screenshot"])
+            selector.assert_called_with([])
+            signal.assert_not_called()
+
     def test_invalid_image_never_reaches_the_clipboard(self):
         with patch.object(app, "copy_to_clipboard") as call, self.assertRaises(app.CaptureProblem):
             app.picture(b"")

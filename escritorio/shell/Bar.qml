@@ -179,7 +179,7 @@ PanelWindow {
             ItemButton {
                 visible:Hub.isRecording
                 glyph:"stop"; fill:true; solid:true; destructive:true
-                tip:"Detener grabación"
+                tip:"Detener grabación · Impr Pant"
                 onClicked:Hub.run(["record","stop"])
             }
             ItemButton {
@@ -262,9 +262,12 @@ PanelWindow {
             }
             ItemButton {
                 visible:Hub.hasBattery
-                glyph:Hub.charging?"bolt":"battery";text:bar.mini?"":Hub.charge+"%"
+                glyph:Hub.charging?"battery-charging":"battery"
+                icon:Hub.charging?33:22
+                batteryLevel:Hub.charge
+                text:bar.mini?"":Hub.charge+"%"
                 pad:8;fg:Hub.charge<=15?"#ff7085":Hub.gold
-                tip:"Batería · "+Hub.charge+"%"
+                tip:(Hub.charging?"Cargando":"Batería")+" · "+Hub.charge+"%"
                 onClicked:bar.show("system")
             }
             Split {visible:!bar.mini}

@@ -5,6 +5,7 @@ Rectangle {
     id: chip
     property string text: ""
     property string glyph: ""
+    property alias batteryLevel: symbol.batteryLevel
     property string tip: ""
     property bool active: false
     property bool solid: false
@@ -34,6 +35,7 @@ Rectangle {
         anchors.centerIn:parent
         spacing:7
         Glyph {
+            id:symbol
             anchors.verticalCenter:parent.verticalCenter
             visible:chip.glyph.length>0
             width:chip.icon; height:width; ink:chip.fg; name:chip.glyph; solid:chip.fill

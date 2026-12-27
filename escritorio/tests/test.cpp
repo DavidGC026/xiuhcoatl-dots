@@ -101,6 +101,33 @@ class Checks : public QObject {
         delete model;
         root = nullptr;
     }
+    void batteryGauge() {
+        QQuickView glyph;
+        glyph.setSource(QUrl("qrc:/qml/Glyph.qml"));
+        QCOMPARE(glyph.status(), QQuickView::Ready);
+        glyph.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&glyph));
+        auto* icon = glyph.rootObject();
+        auto* fill = itemByName(icon, "batteryFill");
+        QVERIFY(fill);
+        icon->setProperty("name", "battery");
+        icon->setProperty("batteryLevel", 100);
+        const auto full = fill->width();
+        QVERIFY(full > 0);
+        icon->setProperty("batteryLevel", 37);
+        QCOMPARE(fill->width(), full * 0.37);
+        icon->setProperty("name", "battery-charging");
+        QCOMPARE(fill->width(), full * 0.37);
+        icon->setProperty("batteryLevel", 120);
+        QCOMPARE(fill->width(), full);
+        icon->setProperty("batteryLevel", 1);
+        QVERIFY(fill->width() > 0);
+        icon->setProperty("batteryLevel", 0);
+        QVERIFY(!fill->isVisible());
+        icon->setProperty("batteryLevel", 75);
+        icon->setProperty("name", "clock");
+        QVERIFY(!fill->isVisible());
+    }
     void catalog() {
         QCOMPARE(model->count(), 61);
         QCOMPARE(model->customCount(), 7);

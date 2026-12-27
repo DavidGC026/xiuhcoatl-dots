@@ -18,7 +18,10 @@ Item {
         if (actionState.recording) return "Hay una grabación en curso"
         if (video && view.valid && actionState.standalone)
             return "Para detener el video, vuelve a abrir Capturas DVG"
-        if (view.mode==="screen") return displayInfo.name+"   ·   "+view.dimensions+" px"
+        const monitor=view.mode==="screen" ? displayInfo.name+"   ·   "+view.dimensions+" px" : ""
+        if (video && view.valid)
+            return (monitor ? monitor+"    |    " : "")+"Detener y guardar  ·  Impr Pant"
+        if (monitor) return monitor
         if (view.mode==="window") {
             if (!view.windows.length) return "No hay ventanas visibles en este escritorio"
             if (view.windowError) return "No se pudo leer la ventana. Elige otra o usa Recorte"

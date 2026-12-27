@@ -43,6 +43,9 @@ end_session(){
     inner=""
 }
 cleanup(){
+    if [[ -f "$XDG_RUNTIME_DIR/xiuhcoatl/${HYPRLAND_INSTANCE_SIGNATURE:-}/grabar.json" ]]; then
+        "$HOME/.local/bin/xiuhcoatl" record stop || true
+    fi
     if [[ -x "$HOME/.local/bin/xiuhcoatl" ]];then "$HOME/.local/bin/xiuhcoatl" stop || true; fi
     end_session
     if [[ -n "$outer" ]];then kill -TERM "$outer" 2>/dev/null || true; fi
@@ -126,6 +129,31 @@ selector_visible || { cat selector.log; exit 1; }
 xiuhcoatl screenshot
 wait "$shot"
 if selector_visible;then echo "El selector no se cerró."; exit 1; fi
+# Hovering must not resize the dock's Wayland surface, even after a caption appears.
+dock_bounds(){
+    hyprctl -j layers | jq -ce 'first(..|objects|select(.namespace=="xiuhcoatl-dock")|[.x,.y,.w,.h])'
+}
+initial=$(dock_bounds)
+for x in 814 960 1106;do
+    hyprctl dispatch "hl.dsp.cursor.move({x=$x,y=1145})" >/dev/null
+    sleep .49
+    [[ "$(dock_bounds)" == "$initial" ]]
+done
+hyprctl dispatch 'hl.dsp.cursor.move({x=550,y=600})' >/dev/null
+# The bare Print binding runs "screenshot". While recording it must finalize
+# the video and return without opening the overlay or writing an extra PNG.
+state="$XDG_RUNTIME_DIR/xiuhcoatl/$HYPRLAND_INSTANCE_SIGNATURE/grabar.json"
+xiuhcoatl record pantalla
+for _ in {1..65}; do [[ -f "$state" ]] && break; sleep .1; done
+movie=$(jq -er .dest "$state")
+[[ "$movie" == "$HOME/"*.mp4 ]]
+sleep .55
+timeout 5 xiuhcoatl screenshot
+for _ in {1..65}; do [[ ! -f "$state" ]] && break; sleep .1; done
+[[ ! -f "$state" && -s "$movie" ]]
+if selector_visible;then echo "El selector se abrió al detener la grabación."; exit 1; fi
+ffmpeg -v error -xerror -i "$movie" -fps_mode passthrough -enc_time_base demux -f null -
+echo "Dock fijo e Impr Pant para guardar el video comprobados."
 hyprctl dispatch 'hl.dsp.exec_cmd([[kitty -c NONE --title Laboratorio /usr/bin/sleep 60]])' >/dev/null
 for _ in {1..35}; do xiuhcoatl estado|grep -q 'Inicio cubierto' && break; sleep .1; done
 xiuhcoatl estado|grep 'Inicio cubierto'

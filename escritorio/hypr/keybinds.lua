@@ -63,7 +63,7 @@ hl.bind(mainMod .. " + L", xiuh("lock"), d("Sistema: Bloquear sesión", { repeat
 hl.bind(mainMod .. " + SHIFT + N", xiuh("dnd"), d("Sistema: No molestar"))
 hl.bind(mainMod .. " + K", hl.dsp.exec_cmd("dvg-pantallas"), d("Sistema: Pantallas en red"))
 
-hl.bind("Print", xiuh("screenshot"), d("Captura: Selector de captura y grabación"))
+hl.bind("Print", xiuh("screenshot"), d("Captura: Abrir el selector o detener la grabación"))
 hl.bind("SHIFT + Print", xiuh("screenshot --edit"), d("Captura: Seleccionar y editar"))
 hl.bind("SUPER + Print", xiuh("screenshot --full"), d("Captura: Pantalla completa"))
 hl.bind("SUPER + SHIFT + Print", xiuh("screenshot --full --edit"), d("Captura: Pantalla completa y editar"))

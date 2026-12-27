@@ -45,6 +45,7 @@ HELP = (
   lock | dnd | autohide | awake
   volume raise|lower|mute-toggle|mic-toggle|0..100
   brightness raise|lower|1..100
+  screenshot                abrir el selector o detener la grabación (Impr Pant)
   screenshot [--full|--window|--screen] [--video] [--edit] | color
   record pantalla|region|ventana|selector|stop
   estado | reload | start
@@ -92,7 +93,7 @@ def save(path, data):
 def guard(name, block=False):
     with (RT / (name + ".lock")).open("a") as f:
         fcntl.flock(f, fcntl.LOCK_EX | (0 if block else fcntl.LOCK_NB))
-        yield
+        yield f
 
 
 def proc_matches(pid, *parts):
@@ -516,8 +517,6 @@ def screenshot(flags):
         if not 0 <= request["window"] < len(output["windows"]):
             raise CaptureProblem("Selecciona una ventana visible.")
         window = output["windows"][request["window"]]["id"]
-    # Let the compositor remove the layer before requesting a live video stream.
-    time.sleep(0.12)
     begin_recording(mode, output, request["rect"], window, request["audio"])
 
 
@@ -588,14 +587,24 @@ def recording_args(mode, output, rect, window, audio, path):
 def begin_recording(mode, output, rect=(), window="", audio="off"):
     # Only identifiers and coordinates, never a window title or an executable.
     job = dict(mode=mode, name=output["name"], rect=rect, window=window, audio=audio)
-    spawn(str(THIS), "record-worker", json.dumps(job))
+    # Hand the lock to the worker, closing the gap between confirming the
+    # selection and the new Python process starting up.
+    with guard("grabar", True) as lock:
+        fd = lock.fileno()
+        spawn(str(THIS), "record-worker", json.dumps(job), str(fd), pass_fds=(fd,))
 
 
-def run_recording(job):
+def run_recording(job, lock_fd):
     state = RT / "grabar.json"
-    with guard("grabar", True):
+    if lock_fd < 3 or not os.path.samefile(lock_fd, RT / "grabar.lock"):
+        raise ValueError("Invalid recording lock")
+    with os.fdopen(lock_fd, "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
         if active_recording():
             return
+        # Let the selector disappear before requesting a stream. Keep the
+        # recording lock so an immediate Print waits for the encoder's PID.
+        time.sleep(0.12)
         outputs = capture_outputs(hypr("monitors"), hypr("clients"))
         output = next((m for m in outputs if m["name"] == job["name"]), None)
         if not output:
@@ -631,15 +640,24 @@ def run_recording(job):
         notify("Grabación interrumpida", "Comprueba el archivo en Grabaciones.")
 
 
-def record(mode):
+def stop_recording(*, reset_idle=False):
+    """Stop only our current encoder, including one still starting under the lock."""
     with guard("grabar", True):
         info = active_recording()
-        if info:
+        if not info:
+            if reset_idle:
+                recording_indicator(False)
+            return False
+        # The window can close between the PID check and the signal. Consume
+        # the key in that case too, without opening the selector over the video.
+        with contextlib.suppress(ProcessLookupError):
             os.kill(int(info["pid"]), signal.SIGINT)
-            return
-        if mode == "stop":
-            recording_indicator(False)
-            return
+        return True
+
+
+def record(mode):
+    if stop_recording(reset_idle=mode == "stop") or mode == "stop":
+        return
     if mode == "pantalla":
         if dismiss_selector():
             return
@@ -722,7 +740,7 @@ def main(args):
     elif cmd == "recording":
         print("true" if active_recording() else "false")
     elif cmd == "record-worker":
-        run_recording(json.loads(arg))
+        run_recording(json.loads(arg), int(args[2]))
     elif cmd == "brightness":
         brightness(arg)
     elif cmd == "volume":
@@ -772,7 +790,12 @@ def main(args):
         else:
             run(["systemctl", arg], timeout=90)
     elif cmd == "screenshot":
-        screenshot(args[1:])
+        # Only bare Print toggles recording. Modified shortcuts and the camera
+        # in the control panel still take photos during a recording.
+        if not arg and stop_recording():
+            dismiss_selector()
+        else:
+            screenshot(args[1:])
     elif cmd == "record":
         record(arg)
     elif cmd == "color":

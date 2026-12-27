@@ -107,14 +107,9 @@ Item {
         y: parent.height*.938
         visible: deck.meters.battery>=0
         Glyph {
-            id: bat
             ink: gold;name:"battery";width:22*u;height:width
+            batteryLevel: deck.meters.battery
             anchors.verticalCenter: parent.verticalCenter
-            Rectangle {
-                x: parent.width*.16;y: parent.height*.318
-                height: parent.height*.36;width: Math.max(0,parent.width*.57*deck.meters.battery/100)
-                radius: .9*u;color: gold
-            }
         }
         Caption {
             x: 30*u; height: parent.height

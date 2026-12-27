@@ -69,7 +69,8 @@ Abre el selector con **Impr Pant** o con la cámara del centro de control. El bo
 | **Espacio** o clic en la marca Xiuhcóatl | Pasa la barra arriba o abajo. |
 | **E** en Captura | Activa o desactiva la edición posterior en Satty. |
 | **Intro** o botón de acción | Guarda la captura, abre el editor o inicia el video, según las opciones. |
-| **Esc**, clic derecho en el escritorio o repetir **Impr Pant** | Cierra el selector sin guardar ni modificar el portapapeles. |
+| **Impr Pant** durante la grabación | Detiene y guarda el MP4 sin abrir el selector. Funciona en recorte, pantalla completa y ventana. |
+| **Esc**, clic derecho o repetir **Impr Pant** antes de iniciar la grabación | Cierra el selector sin guardar ni modificar el portapapeles. |
 | **Mayús + Impr Pant** | Abre el selector con **Editar** activado. |
 | **Super + Impr Pant** | Captura todos los monitores directamente. Añade **Mayús** para editar. |
 | **Super + Alt + R** | Graba el monitor activo o detiene una grabación en curso. |
@@ -79,7 +80,7 @@ En **Pantalla completa** se selecciona el monitor bajo el puntero. Las zonas se 
 
 Los PNG van a `$(xdg-user-dir PICTURES)/Capturas de pantalla/` y se copian al portapapeles. En modo **Editar**, Satty controla el guardado y la copia. Los MP4 van a `$(xdg-user-dir VIDEOS)/Grabaciones/`. Las dimensiones de video se ajustan a píxeles pares. Elige **Sistema** para la salida predeterminada o **Micrófono** para la entrada predeterminada. Cada apertura empieza en **Sin audio**. Si la fuente elegida no está disponible, la grabación se cancela. Pulsa el cuadrado rojo de la barra para guardar el video.
 
-Desde una terminal, `xiuhcoatl screenshot` abre el selector y `xiuhcoatl record selector` entra en Grabación. `xiuhcoatl recording` consulta el estado. `xiuhcoatl record stop` solo detiene el video que esté activo.
+Desde una terminal, `xiuhcoatl screenshot` funciona como **Impr Pant**. Abre el selector o detiene la grabación actual. `xiuhcoatl record selector` entra en Grabación. `xiuhcoatl recording` consulta el estado. `xiuhcoatl record stop` solo detiene el video que esté activo.
 
 ## Compilar y ensayar
 
