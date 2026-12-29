@@ -1,4 +1,4 @@
-# Guía técnica de Xiuhcóatl 2.1.0
+# Guía técnica de Xiuhcóatl 2.2.0
 
 Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles del sistema, la capa de escritorio Órbita y el cajón de aplicaciones. La serie 2.x funciona de forma independiente de Serpantinum. La [portada](README.md) explica el origen del nombre y la navegación básica.
 
@@ -13,6 +13,7 @@ Xiuhcóatl configura una sesión de Hyprland. El perfil incluye los controles de
 | Barra y escritorio | `shell/shell.qml`, `shell/Hub.qml`, `shell/Bar.qml`, `shell/Desktop.qml`, `shell/Dock.qml` | Quickshell crea capas por monitor. La barra permite ir a Inicio con el ratón. El dock se repliega cuando hay ventanas y vuelve al acercar el puntero al borde inferior. |
 | Bienvenida | `shell/Welcome.qml`, `shell/WelcomeLesson.qml`, `shell/WelcomeButton.qml`, `shell/FireSerpent.qml` | El recorrido se carga en el monitor elegido cuando está abierto. La cabeza y las escamas siguen una trayectoria circular ondulada. |
 | Reloj y ajustes | `shell/Herald.qml`, `shell/Clocks.qml`, `shell/SettingsPage.qml`, `shell/Agenda.qml`, `shell/Walls.qml` | Reloj heráldico, digital u oculto, calendario y fondos. Elige una imagen de la carpeta DVG o de su subcarpeta `medievales`. |
+| Bluetooth | `shell/Radio*.qml`, `bin/xiuh/bluetooth.py` | Equipos conectados y guardados, búsqueda, batería, alias y agente temporal para emparejar. |
 | Paneles | `shell/Panels.qml`, `shell/Control.qml`, `shell/RadioPage.qml`, `shell/Sound.qml`, `shell/Music.qml`, `shell/Power.qml` | Red, Bluetooth, PipeWire, brillo, reproductores MPRIS y sesión. Las acciones de energía requieren un segundo botón de confirmación. |
 | Capturas y grabaciones | `bin/xiuhcoatl`, `capture.cpp`, `capture.h`, `windowrecord.cpp`, `qml/Capture.qml`, `qml/CaptureBar.qml` | El selector comparte los modos de foto y video por monitor. Grim proporciona la imagen. wf-recorder graba una zona o el monitor y FFmpeg codifica la ventana elegida mediante Wayland. |
 | Avisos y listas | `shell/Notice.qml`, `shell/Inbox.qml`, `shell/HeadsUp.qml`, `shell/Lists.qml` | Notificaciones, indicadores breves, ventanas, atajos e historial. El panel de portapapeles consulta `cliphist` al abrirse. |
@@ -29,7 +30,7 @@ La referencia de prueba es Linux x86-64 con Hyprland 0.57.2 en modo Lua, Qt 6.12
 
 - Se compila con CMake 3.22 o superior, Ninja, C, C++20, pkg-config, Qt 6.7 o superior con Quick, OpenGL, SVG, Network, Concurrent y Test, LayerShellQt y GIO Unix. Se necesitan `wayland-client`, `wayland-scanner` y los XML de `wayland-protocols` para `ext-foreign-toplevel-list-v1`, `ext-image-capture-source-v1` y `ext-image-copy-capture-v1`.
 - **Sesión.** Python 3, Hyprland con `hyprctl`, Quickshell con sus módulos de Wayland, Hyprland, Bluetooth, red, bandeja, notificaciones, MPRIS, PipeWire y UPower. Se usan también `hypridle`, `hyprlock`, `hyprpolkitagent`, `loginctl`, `systemctl`, `busctl`, `gtk-launch`, Kitty y las utilidades XDG.
-- **Controles.** `wpctl`, `playerctl`, `pavucontrol`, NetworkManager con `nmcli`, Quickshell.Networking, BlueZ, `kcmshell6` con `plasma-nm` para la gestión avanzada, `notify-send`, `cliphist` y `wl-clipboard`. El brillo se ajusta mediante logind y un dispositivo de `/sys/class/backlight`.
+- **Controles.** `wpctl`, `playerctl`, `pavucontrol`, NetworkManager con `nmcli`, Quickshell.Networking, BlueZ con el servicio de Bluetooth activo, `python-gobject` para Gio, `kcmshell6` con `plasma-nm` para la gestión avanzada, `notify-send`, `cliphist` y `wl-clipboard`. El brillo se ajusta mediante logind y un dispositivo de `/sys/class/backlight`.
 - Para capturar se usan Grim con soporte de `-T`, Satty, wf-recorder, FFmpeg con libx264, AAC y PulseAudio, `pactl` y las utilidades de wl-clipboard. El cuentagotas usa Slurp e ImageMagick.
 - El centro de energía lee `/sys/class/power_supply`. Instala `power-profiles-daemon` para cambiar de perfil si el equipo lo permite. Para Teléfono usa `kdeconnect`, más `kdialog` o `zenity` para elegir un archivo. Para consultar versiones se necesitan `dvg-software` y `pacman-contrib`.
 - **Opcionales.** Fira Sans, Noto Serif, Waydroid, Jarvis, Tanatl, Temoa, DVG Software, DVG Pantallas, Mission Center y Filelight. Los nombres de aplicaciones y los iconos se pueden adaptar.
@@ -47,7 +48,7 @@ xiuhcoatl-v2 --captura
 
 | Comando | Acción |
 | --- | --- |
-| `xiuhcoatl-v2 --pausar` y `xiuhcoatl-v2 --reanudar` | Pausa o continúa la grabación de 2.1.0, también con el selector independiente. |
+| `xiuhcoatl-v2 --pausar` y `xiuhcoatl-v2 --reanudar` | Pausa o continúa la grabación, también con el selector independiente. |
 | `xiuhcoatl-v2 --vista-previa` | Muestra Órbita en una ventana de prueba. |
 | `xiuhcoatl-v2 --comprobar` | Revisa las dependencias y la configuración Lua. |
 | `xiuhcoatl-v2 --exportar ./mi-perfil` | Prepara los archivos en una carpeta nueva sin recargar la sesión. |
@@ -79,11 +80,26 @@ Abre el icono de la barra, el acceso de red en el centro de control o **Super + 
 
 `NetworkPage.qml` presenta la conexión, `SignalOrbit.qml` dibuja el indicador y `NetworkList.qml` actualiza las filas sin reiniciar la lista. `NetworkPrompt.qml` entrega la clave al [componente Wi-Fi de Quickshell](https://quickshell.org/docs/v0.3.2/types/Quickshell.Networking/WifiNetwork/) por medio de `NetworkModel.qml`. NetworkManager gestiona los perfiles guardados. La clave no se escribe en las preferencias de Xiuhcóatl ni se pasa como argumento de un proceso. El modelo usa `nmcli` en segundo plano para consultar la interfaz y pedir una búsqueda manual. Las pruebas de conexión de `tests/redes.qml` utilizan dispositivos simulados en la sesión aislada.
 
+## Bluetooth
+
+Abre el panel con el icono de Bluetooth, desde **Super + B** o con `~/.local/bin/xiuhcoatl panel bluetooth`. La pestaña **Gestionar dispositivos** muestra las conexiones y los equipos guardados. **Emparejar** busca equipos cercanos durante 30 segundos. Puedes detener la búsqueda, cambiar de pestaña o cerrar el panel.
+
+- **Ctrl + F** lleva al filtro. Escribe el nombre con o sin acentos y usa las flechas e **Intro** para abrir el equipo. **Esc** cancela la solicitud actual, limpia el filtro o vuelve a la lista, según la vista.
+- La ficha de cada dispositivo muestra su dirección. La batería aparece solo si el equipo conectado la comunica. El nombre que guardas es un alias local de BlueZ.
+- Compara los códigos antes de confirmar. Algunos equipos muestran un PIN, otros requieren escribirlo y algunos prescinden del código. **Equipo de confianza** solicita una confirmación independiente. Para borrar un emparejamiento, elige **Olvidar equipo**.
+- Si un teclado o un ratón Bluetooth es tu único medio de entrada, ten otro disponible antes de desconectarlo. Al apagar Bluetooth con equipos conectados aparece una confirmación.
+
+`RadioModel.qml` lee el adaptador predeterminado y sus equipos mediante [Quickshell.Bluetooth](https://quickshell.org/docs/v0.3.2/types/Quickshell.Bluetooth/BluetoothDevice/). `bin/xiuh/bluetooth.py` usa Gio en el bus del sistema para operar sobre [el adaptador](https://bluez.readthedocs.io/en/latest/adapter-api/) y [el dispositivo elegido](https://bluez.readthedocs.io/en/latest/device-api/). Cada búsqueda tiene su propia conexión. El panel conserva las preferencias de visibilidad del adaptador.
+
+El [agente de BlueZ](https://bluez.readthedocs.io/en/latest/agent-api/) se registra únicamente para una solicitud de emparejamiento iniciada aquí. Comprueba el remitente y la ruta del equipo antes de mostrar el código. El PIN viaja por la entrada estándar del proceso y se elimina del campo al terminar. El agente se retira al terminar, al cancelar o al vencer el plazo de 90 segundos. El agente predeterminado sigue atendiendo las peticiones iniciadas desde otras aplicaciones.
+
+`python3 -B tests/bluetooth.py` prueba el intercambio con un servicio simulado en un bus privado. La prueba de sesión desde el código fuente también comprueba la búsqueda, el emparejamiento, las acciones, la batería y la retirada del adaptador mediante `tests/bluetooth.qml`.
+
 ## Autenticación DVG
 
-El tema opcional de esta rama da un marco carmín y oro a la autorización de Polkit. Usa Fira Sans Medium para los controles e Iosevka Nerd Font Mono para el comando. El botón **Show details** permite revisar la acción y los datos que envía la aplicación. [Hyprpolkitagent 0.2.0](https://github.com/hyprwm/hyprpolkitagent/blob/v0.2.0/src/ui/Dialog.cpp) fija varios rótulos en inglés y abrevia los comandos largos.
+El tema opcional da un marco carmín y oro a la autorización de Polkit. Usa Fira Sans Medium para los controles e Iosevka Nerd Font Mono para el comando. El botón **Show details** permite revisar la acción y los datos que envía la aplicación. [Hyprpolkitagent 0.2.0](https://github.com/hyprwm/hyprpolkitagent/blob/v0.2.0/src/ui/Dialog.cpp) fija varios rótulos en inglés y abrevia los comandos largos.
 
-Con este perfil ya instalado, ejecuta desde el directorio del proyecto el comando que corresponda, en tu sesión normal de Hyprland.
+Con el perfil ya activado, usa `xiuhcoatl-v2 --autenticacion dvg` si instalaste el paquete. Para desactivar el tema usa `xiuhcoatl-v2 --autenticacion original`. Si trabajas desde el código fuente, ejecuta el comando que corresponda desde el directorio del proyecto en tu sesión de Hyprland.
 
 | Acción | Comando |
 | --- | --- |
@@ -140,7 +156,7 @@ xiuhcoatl record stop
 xiuhcoatl panel history
 ```
 
-## Paneles de la versión 2.1
+## Paneles de la versión 2.2
 
 - **Energía** muestra tiempo estimado, potencia, capacidad, salud y ciclos cuando el sistema los publica. Los perfiles disponibles dependen del hardware y del servicio activo. Puedes desactivar los avisos del 15 % y del 5 %.
 - **Teléfono** muestra equipos vinculados y accesibles por KDE Connect. Activa el complemento correspondiente en ambos extremos. Para enviar desde Tanatl, copia un solo archivo local, elige el equipo y confirma el envío. Para explorar carpetas, concede acceso desde el teléfono. El botón de portapapeles comparte el contenido actual. El timbre también pide confirmación.
@@ -151,7 +167,7 @@ xiuhcoatl panel history
 
 ### Reproducción en la esfera
 
-En la rama local `feat/musica-orbita`, pulsa **Alt + F1** para ver Inicio. Si hay una pista, haz clic en la portada o en el botón central para pausar y continuar. Las flechas cambian de pista. Para saltar a un momento, arrastra la barra o el aro. El aro empieza arriba y avanza en el sentido de las agujas del reloj. Las emisoras sin duración conservan los controles disponibles y ocultan la barra.
+Pulsa **Alt + F1** para ver Inicio. Si hay una pista, haz clic en la portada o en el botón central para pausar y continuar. Las flechas cambian de pista. Para saltar a un momento, arrastra la barra o el aro. El aro empieza arriba y avanza en el sentido de las agujas del reloj. Las emisoras sin duración conservan los controles disponibles y ocultan la barra.
 
 Pulsa la nota, haz clic derecho en el disco o usa **Super + M** para acceder al panel. El modo automático da preferencia a las sesiones que están reproduciendo. Si hay varias, puedes fijar una hasta que la cierres o vuelvas a **Elegir automáticamente**. La selección se comparte con la barra y el centro de control. El volumen de este panel corresponde al reproductor. Las opciones de volumen, repetición, orden aleatorio y avance dependen de la aplicación.
 
@@ -179,6 +195,8 @@ xiuhcoatl orbit transfer
 El dorado indica escucha y el azul indica procesamiento. Usa `idle` al terminar. La transferencia activa el verde durante unos segundos. La grabación tiene prioridad en carmín y la pausa en ámbar. El evento `transfer` requiere un aviso compatible o una aplicación que invoque el controlador. El paquete de escritorio no modifica las otras aplicaciones.
 
 ## Compilar y ensayar
+
+Las pruebas de Bluetooth necesitan `python-gobject` y `dbus-run-session`. El servicio simulado usa un bus privado y funciona sin un adaptador físico.
 
 Hazlo desde el directorio que contiene este archivo. El ejecutable conserva el nombre `dvg-orbita` para que los accesos existentes sigan funcionando.
 
