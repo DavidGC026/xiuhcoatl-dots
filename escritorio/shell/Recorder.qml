@@ -44,6 +44,7 @@ Column {
         detail:active?"Ocultar avisos hasta guardar el video":"Respetar el ajuste de No molestar"
         onClicked:Hub.options.privacy=!active
     }
+    MusicRecording {}
     LineItem {
         glyph:"history";title:"Capturas y videos";detail:"Ver, editar o compartir";onClicked:Hub.sub("history")
     }

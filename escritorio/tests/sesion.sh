@@ -101,22 +101,71 @@ begin(){
 begin
 old_bindings=$(hyprctl -j binds | jq -c '[.[]|[.key,.modmask,.keycode,.release]]|sort')
 python3 -B "$src/instalar.py" "${args[@]}"
+receipt="$HOME/.local/state/xiuhcoatl/bienvenida"
+for _ in {1..65}; do
+    [[ -s "$receipt" && "$(cat "$receipt")" == vista ]] && break
+    sleep .1
+done
+[[ "$(cat "$receipt")" == vista ]]
+xiuhcoatl estado | grep -F '· welcome ·'
+hyprctl layers -j | jq -e '[..|objects|select(.namespace=="xiuhcoatl-panel")]|length==1' >/dev/null
+xiuhcoatl panel welcome
+xiuhcoatl estado | grep -F '· escritorio ·'
 cmp "$HOME/.local/share/dvg-os/fondos/dvg-castillo.png" "$src/fondos/castillo.png"
 hyprctl -j binds | jq -e 'length==91' >/dev/null
 hyprctl getoption -j input:kb_layout | jq -e '.str=="latam"' >/dev/null
+# El perfil optativo se activa dentro del HOME de prueba sin tocar el bus del sistema.
+theme="$HOME/.config/xiuhcoatl/autenticacion"
+unit="$HOME/.config/systemd/user/hyprpolkitagent.service.d/50-xiuhcoatl.conf"
+[[ ! -e "$unit" ]]
+python3 -B "$src/instalar.py" --autenticacion dvg
+cmp "$unit" "$src/autenticacion/50-xiuhcoatl.conf"
+cmp "$theme/hypr/hyprtoolkit.conf" "$src/autenticacion/hyprtoolkit.conf"
+cmp "$theme/hyprpolkitagent/hyprpolkitagent.conf" "$src/autenticacion/hyprpolkitagent.conf"
 xiuhcoatl stop
 sleep .84
 end_session
 # The real start event, no launcher shortcut and no explicit start command.
 begin
 python3 -B "$src/instalar.py" --estado
-for page in system settings clocks calendar wallpaper volume network bluetooth music clipboard windows shortcuts notifications energy updates appearance displays phone history recorder power;do
+# A second login must stay on the desktop even after the first-run delay.
+sleep 1.55
+xiuhcoatl estado | grep -F '· escritorio ·'
+[[ "$(cat "$receipt")" == vista ]]
+echo "Bienvenida de primer inicio y segundo arranque sin interrumpir comprobados."
+python3 -B "$src/instalar.py" --autenticacion original
+[[ ! -e "$unit" && ! -e "$theme/hypr/hyprtoolkit.conf" && ! -e "$theme/hyprpolkitagent/hyprpolkitagent.conf" ]]
+python3 -B "$src/instalar.py" --autenticacion dvg
+echo "Tema de autenticación, reinicio y vuelta al aspecto original comprobados."
+if [[ -f "$src/tests/redes.qml" ]]; then
+    mkdir -p "$XDG_RUNTIME_DIR/red"
+    cp "$src/shell/NetworkModel.qml" "$XDG_RUNTIME_DIR/red/"
+    cp "$src/tests/redes.qml" "$XDG_RUNTIME_DIR/red/shell.qml"
+    printf 'pragma Singleton\nimport QtQuick\nQtObject { readonly property bool lab: true }\n' >"$XDG_RUNTIME_DIR/red/Hub.qml"
+    timeout 10 "${motor:-qs}" -p "$XDG_RUNTIME_DIR/red/shell.qml" -n >red.log 2>&1
+    grep -q XIUH_RED_OK red.log || { tail -15 red.log; exit 1; }
+    echo "Wi-Fi, red guardada, clave, pérdida de señal, radio y Ethernet comprobados en aislamiento."
+fi
+if [[ -f "$src/tests/bluetooth.qml" ]]; then
+    dir="$XDG_RUNTIME_DIR/bluetooth"
+    mkdir -p "$dir"
+    cp "$src/shell/RadioModel.qml" "$src/tests/RadioFixture.qml" "$dir/"
+    cp "$src/tests/bluetooth.qml" "$dir/shell.qml"
+    printf 'pragma Singleton\nimport QtQuick\nQtObject { readonly property bool lab: true }\n' >"$dir/Hub.qml"
+    timeout 10 "${motor:-qs}" -p "$dir/shell.qml" -n >bluetooth.log 2>&1
+    grep -q XIUH_BLUETOOTH_OK bluetooth.log || { tail -20 bluetooth.log; exit 1; }
+    echo "Bluetooth, batería, búsqueda, confirmación, PIN y cancelación comprobados en aislamiento."
+fi
+for page in system settings welcome clocks calendar wallpaper volume network bluetooth music clipboard windows shortcuts notifications energy updates appearance displays phone history recorder power;do
     xiuhcoatl panel "$page"
     sleep .20
     xiuhcoatl estado | grep -F "· $page ·" >/dev/null
     hyprctl layers -j | jq -e '[..|objects|select(.namespace=="xiuhcoatl-panel")]|length==1' >/dev/null
 done
 xiuhcoatl panel power
+if [[ -f "$src/tests/music-session.py" ]] && python3 -B -c 'import dbus, gi' 2>/dev/null; then
+    python3 -B "$src/tests/music-session.py"
+fi
 # Exercise the actual overlay on this session's private display, including a
 # second invocation to close it without publishing anything to the clipboard.
 xiuhcoatl screenshot >selector.log 2>&1 &
@@ -189,12 +238,13 @@ sleep .58
 notify-send -a "Xiuhcóatl" -t 2500 "Prueba local de avisos"
 sleep .42
 hyprctl -j layers|jq -e '[..|objects|select(.namespace=="xiuhcoatl-aviso")]|length==1' >/dev/null
-if grep -E 'Binding loop|ReferenceError|TypeError|Invalid property|Type .* unavailable|Cannot assign|Failed to load component|is not a type|Cannot override FINAL' "$HOME"/.local/state/xiuhcoatl/panel.log;then exit 1;fi
+if grep -E 'Binding loop|ReferenceError|TypeError|Invalid property|Type .* unavailable|Cannot assign|Failed to load component|is not a type|Cannot override FINAL|@(Welcome|Xiuh|FireSerpent).*: (Unable to assign|Cannot open|Error)' "$HOME"/.local/state/xiuhcoatl/panel.log;then exit 1;fi
 python3 -B "$src/instalar.py" --quitar
+[[ ! -e "$unit" && ! -e "$theme/hypr/hyprtoolkit.conf" && ! -e "$theme/hyprpolkitagent/hyprpolkitagent.conf" ]]
 cmp "$cfg" original.lua
 [[ "$(hyprctl -j binds | jq -c '[.[]|[.key,.modmask,.keycode,.release]]|sort')" == "$old_bindings" ]]
 if [[ -n "$stock" ]]; then diff -qr "$stock/config" "$HOME/.config/hypr/config"; fi
 cmp "$HOME/.local/share/dvg-os/fondos/dvg-taberna.png" "$src/fondos/taberna.png"
 [[ ! -e "$HOME/.local/share/dvg-os/fondos/dvg-castillo.png" ]]
 [[ ! -e "$HOME/.local/bin/xiuhcoatl" ]]
-echo "Inicio automático, 21 paneles, selector, 91 atajos, regreso, avisos y reversión correctos."
+echo "Inicio automático, 22 paneles, selector, 91 atajos, regreso, avisos y reversión correctos."

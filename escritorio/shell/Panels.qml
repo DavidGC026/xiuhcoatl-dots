@@ -7,6 +7,7 @@ PanelWindow {
     id:win
     required property string outputName
     readonly property string page:Hub.page
+    readonly property bool welcoming:page==="welcome"
     readonly property var routes:({
         system:["Centro de control","Control.qml"],
         energy:["Centro de energía","Energy.qml"],
@@ -21,7 +22,7 @@ PanelWindow {
         clocks:["Reloj","Clocks.qml"],
         calendar:["Calendario","Agenda.qml"],
         music:["Música","Music.qml"],
-        network:["Conexiones de red","RadioPage.qml"],
+        network:["Conexiones de red","NetworkPage.qml"],
         bluetooth:["Bluetooth","RadioPage.qml"],
         volume:["Sonido","Sound.qml"],
         power:["Sesión y energía","Power.qml"],
@@ -38,8 +39,19 @@ PanelWindow {
     exclusionMode:ExclusionMode.Ignore
     color:"transparent"
     visible:page!=="" && Hub.sheetScreen===outputName
+    Loader {
+        anchors.fill:parent
+        active:win.visible && win.welcoming
+        focus:active
+        source:"Welcome.qml"
+        onLoaded: {
+            item.forceActiveFocus()
+            Hub.welcomeShown()
+        }
+        onStatusChanged:if(status===Loader.Error && win.welcoming)Hub.close()
+    }
     Item {
-        id:root;anchors.fill:parent;focus:true
+        id:root;anchors.fill:parent;visible:!win.welcoming;focus:visible
         Keys.onEscapePressed:Hub.close()
         Keys.onBackPressed:Hub.back()
         Rectangle {anchors.fill:parent; color:"#51060307"}
@@ -51,7 +63,7 @@ PanelWindow {
             id:card
             readonly property bool center:win.page==="calendar" || win.page==="power" || win.page==="windows"
             readonly property bool wide:["shortcuts","wallpaper","windows","displays","history","updates","appearance"].includes(win.page)
-            width:Math.min(win.width-26,wide?610:456)
+            width:Math.min(win.width-26,["network","bluetooth"].includes(win.page)?524:wide?610:456)
             height:Math.min(win.height-85,118+(section.item?.implicitHeight || 0))
             x: center ? Math.round((root.width-width)*.5) : win.width-width-16
             y:win.page==="power"||win.page==="windows"?Math.round((win.height-height)*.5):60
@@ -99,12 +111,14 @@ PanelWindow {
                 contentHeight:section.item?.implicitHeight || 0
                 contentWidth:width
                 boundsBehavior:Flickable.StopAtBounds
+                interactive:contentHeight>height+1
                 clip:true
                 QQC.ScrollBar.vertical: QQC.ScrollBar {policy:view.contentHeight>view.height+1?QQC.ScrollBar.AsNeeded:QQC.ScrollBar.AlwaysOff}
                 Loader {
                     id:section
+                    readonly property real pageHeight:win.height-203
                     x:10; width:parent.width-20
-                    active:win.visible
+                    active:win.visible && !win.welcoming
                     focus:true
                     source:win.route[1] || ""
                     onSourceChanged:view.contentY=0

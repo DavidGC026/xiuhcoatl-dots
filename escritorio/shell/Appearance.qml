@@ -4,9 +4,9 @@ import QtQuick.Controls as QQC
 Column {
     id:style
     spacing:12
-    readonly property var colors:["#ffd881","#ffb175","#88dcff","#7ce8bd","#d5b1ff"]
-    readonly property var accents:["#ee2347","#f56832","#408eff","#19a97e","#a05deb"]
-    readonly property var labels:["DVG","Ámbar","Azul","Jade","Amatista"]
+    readonly property var colors:Hub.palette
+    readonly property var accents:Hub.highlights
+    readonly property var labels:Hub.paletteNames
     readonly property int half:Math.floor((width-9)/2)
     component Label:Caption {
         color:Hub.muted;font.pixelSize:14;font.weight:Font.Medium
@@ -103,6 +103,17 @@ Column {
         glyph:"disk";toggle:true;active:Hub.options.flipMeters;onClicked:Hub.options.flipMeters=!active
     }
     LineItem {
+        title:"Música en Órbita";glyph:"music";toggle:true;active:Hub.options.orbMusic
+        detail:active?"Portada, progreso y controles en la esfera":"Mostrar la esfera habitual"
+        onClicked:Hub.options.orbMusic=!active
+    }
+    LineItem {
+        visible:Hub.options.orbMusic
+        title:"Pulso musical";glyph:"voice";toggle:true;active:Hub.options.musicPulse
+        detail:active?"Reaccionar al nivel de la salida de audio":"Solo movimiento del disco"
+        onClicked:Hub.options.musicPulse=!active
+    }
+    LineItem {
         title:"Estados de Órbita";detail:"Jarvis, grabación y transferencias de Tanatl"
         glyph:"orb";toggle:true;active:Hub.options.orbSignals;onClicked:Hub.options.orbSignals=!active
     }
@@ -119,6 +130,7 @@ Column {
             const p=Hub.options
             p.theme=0;p.opacity=97;p.dockSize=100;p.clockCorner="right"
             p.swapWidgets=false;p.flipMeters=false;p.orbSignals=true;p.orbRest=true
+            p.orbMusic=true;p.musicPulse=true
         }
     }
 }

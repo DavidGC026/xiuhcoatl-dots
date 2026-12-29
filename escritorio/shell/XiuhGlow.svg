@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+  <defs>
+    <radialGradient id="ember">
+      <stop stop-color="#fff5bf"/><stop offset=".075" stop-color="#ffd378" stop-opacity=".96"/>
+      <stop offset=".23" stop-color="#ff6618" stop-opacity=".7"/>
+      <stop offset=".54" stop-color="#f51529" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#d40025" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="128" fill="url(#ember)"/>
+</svg>

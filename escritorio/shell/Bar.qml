@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as QQC
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
@@ -201,9 +200,9 @@ PanelWindow {
             ItemButton {
                 visible:!!Hub.player && bar.normal
                 glyph:"music"; active:!!Hub.player?.isPlaying
-                tip:Hub.player?.trackTitle || "Música"
+                tip:Hub.music.privacy?"Música":Hub.player?.trackTitle || "Música"
                 onClicked:bar.show("music")
-                onAlternate:Hub.player?.togglePlaying()
+                onAlternate:if(Hub.player?.canTogglePlaying)Hub.player.togglePlaying()
             }
             Row {
                 id:tray
@@ -228,23 +227,24 @@ PanelWindow {
                             fillMode:Image.PreserveAspectFit
                             asynchronous:true
                         }
-                        MouseArea {
+                        Accessible.role:Accessible.Button
+                        Accessible.name:trayMouse.tip
+                        Accessible.onPressAction:trayMouse.activate(Qt.LeftButton)
+                        HintArea {
                             id:trayMouse
-                            anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor
+                            tip:trayIcon.modelData.tooltipTitle || trayIcon.modelData.title || trayIcon.modelData.id
                             acceptedButtons:Qt.AllButtons
-                            onClicked: ev=>{
+                            onClicked: ev=>activate(ev.button)
+                            function activate(button) {
                                 const t=trayIcon.modelData
-                                if(ev.button===Qt.MiddleButton) t.secondaryActivate()
-                                else if((t.onlyMenu || ev.button===Qt.RightButton) && t.hasMenu) {
+                                if(button===Qt.MiddleButton) t.secondaryActivate()
+                                else if((t.onlyMenu || button===Qt.RightButton) && t.hasMenu) {
                                     const at=trayIcon.mapToItem(bar.contentItem,0,trayIcon.height)
                                     t.display(bar,Math.round(at.x),Math.round(at.y+6))
                                 } else t.activate()
                             }
                             onWheel: ev=>trayIcon.modelData.scroll(ev.angleDelta.y,false)
                         }
-                        QQC.ToolTip.visible:trayMouse.containsMouse
-                        QQC.ToolTip.text:modelData.tooltipTitle || modelData.title || modelData.id
-                        QQC.ToolTip.delay:550
                     }
                 }
             }
@@ -264,7 +264,13 @@ PanelWindow {
             ItemButton {
                 visible:bar.normal && !!Hub.blue
                 glyph:"bt";fg:Hub.blue?.enabled?Hub.gold:Hub.muted
-                tip:Hub.blue?.enabled?"Bluetooth activo":"Bluetooth apagado"
+                tip:"Bluetooth · "+Hub.blueStatus
+                Rectangle {
+                    visible:Hub.blueCount>0
+                    width:8;height:8;radius:4;color:"#85e4b0"
+                    border.color:Hub.ink;border.width:1
+                    x:Math.round(parent.width/2+5);y:Math.round(parent.height/2+3)
+                }
                 onClicked:bar.show("bluetooth")
             }
             ItemButton {

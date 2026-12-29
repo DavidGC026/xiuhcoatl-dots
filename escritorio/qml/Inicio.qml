@@ -1,4 +1,5 @@
 import QtQuick
+import Dvg.Orbita
 
 Item {
     id: screen
@@ -29,6 +30,15 @@ Item {
         readonly property real base:height-602*u
         readonly property real center:width/2
         readonly property real spread:Math.min(width*.133,286*u)
+        // The bridge decides whether a track may be shown. The activity
+        // file reaches Home later and must not replace it on record/pause.
+        readonly property bool musical:!!playback.track.key && !slim
+        MusicLink {
+            id:playback
+            watching:!deck.preview && desk.exposed && !scene.slim
+            motion:watching && deck.moving && !sphere.low && !scene.modal
+        }
+        onMusicalChanged:updateMask.restart()
         property var contextItem:null
         property bool modal:contextItem!==null
         property string message:""
@@ -59,6 +69,9 @@ Item {
             includeItem(buttons)
             includeItem(sphere)
             includeItem(jarvis)
+            includeItem(musicShortcut)
+            includeItem(wave.dialRegion)
+            includeItem(wave.controlsRegion)
             includeItem(ram)
             includeItem(disk)
             desk.regions(rects)
@@ -152,7 +165,7 @@ Item {
             x:scene.center-width/2
             y:scene.base+79*u-scene.lift
             width:357*u;height:width
-            visible:!scene.slim
+            visible:!scene.slim && !scene.musical
             u:scene.u;gold:scene.gold;deep:scene.deep
             running:visible && desk.exposed && !scene.modal
             fps:deck.meters.plugged?20:12
@@ -161,7 +174,7 @@ Item {
         Pill {
             id:jarvis
             u:scene.u;gold:scene.gold
-            visible:!scene.slim
+            visible:!scene.slim && !scene.musical
             anchors.horizontalCenter:parent.horizontalCenter
             y:scene.base+448*u-scene.lift
             height:44*u;width:Math.max(146*u,implicitWidth+12*u)
@@ -171,6 +184,33 @@ Item {
             color:hovered?Qt.tint("#1a0a0e",Qt.alpha(gold,.14)):"#ed130b0d"
             border.color:Qt.alpha(gold,.63)
             onTriggered:sphere.open()
+        }
+        Pill {
+            id:musicShortcut
+            objectName:"openMusic"
+            visible:jarvis.visible && !sphere.activity && !!playback.track.enabled
+            onVisibleChanged:updateMask.restart()
+            anchors.left:jarvis.right
+            anchors.leftMargin:10*u
+            anchors.verticalCenter:jarvis.verticalCenter
+            u:scene.u;gold:scene.gold
+            height:jarvis.height
+            hint:"Música";glyph:"music"
+            color:hovered?Qt.tint("#1a0a0e",Qt.alpha(gold,.14)):"#ed130b0d"
+            border.color:Qt.alpha(gold,.63)
+            onTriggered:playback.control("panel")
+        }
+        MusicOrbit {
+            id:wave
+            objectName:"musicOrbit"
+            x:scene.center-width/2
+            y:scene.base+22*u-Math.min(19*u,scene.lift)
+            width:Math.min(410*u,2*scene.spread-16*u);height:471*u-Math.max(0,scene.lift-19*u)
+            visible:scene.musical
+            u:scene.u;gold:scene.gold;deep:scene.deep
+            player:playback
+            assistant:sphere.title
+            onOpenAssistant:sphere.open()
         }
         Item {
             id:instruments

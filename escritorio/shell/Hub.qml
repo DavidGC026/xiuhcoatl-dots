@@ -8,7 +8,6 @@ import Quickshell.Networking
 import Quickshell.Services.Notifications
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
-import Quickshell.Services.Mpris
 
 Singleton {
     id: hub
@@ -21,10 +20,13 @@ Singleton {
     readonly property var locale: Qt.locale("es_MX")
     readonly property int theme: Math.max(0,Math.min(4,prefs.theme))
     readonly property real alpha: Math.max(.66,Math.min(1,prefs.opacity/100))
-    readonly property color gold: ["#ffd881","#ffb175","#88dcff","#7ce8bd","#d5b1ff"][theme]
+    readonly property var palette: ["#ffd881","#ffb175","#88dcff","#7ce8bd","#d5b1ff"]
+    readonly property var highlights: ["#ee2347","#f56832","#408eff","#19a97e","#a05deb"]
+    readonly property var paletteNames: ["DVG","Ámbar","Azul","Jade","Amatista"]
+    readonly property color gold: palette[theme]
     readonly property color pale: "#fff3de"
     readonly property color muted: "#c7b2a6"
-    readonly property color red: ["#ee2347","#f56832","#408eff","#19a97e","#a05deb"][theme]
+    readonly property color red: highlights[theme]
     readonly property color line: Qt.alpha(gold,.32)
     readonly property color soft: Qt.alpha(gold,.105)
     readonly property color ink: "#170e11"
@@ -39,6 +41,26 @@ Singleton {
     property string sheetScreen: ""
     property var trail:[]
     readonly property string previousPage:trail.length?trail[trail.length-1]:""
+    // Only a new profile queues the tour. Wait for the monitor layout to settle.
+    FileView {
+        id: receipt
+        path: hub.home+"/.local/state/xiuhcoatl/bienvenida"
+        printErrors: false
+        atomicWrites: true
+        onLoaded: if (text().trim()==="pendiente") firstVisit.start()
+    }
+    Timer {
+        id: firstVisit
+        interval: 1200
+        onTriggered: {
+            if (hub.page || hub.isRecording || !hub.mainScreen) return
+            hub.toggle("welcome")
+        }
+    }
+    function welcomeShown() {
+        firstVisit.stop()
+        if (receipt.text().trim()==="pendiente") receipt.setText("vista\n")
+    }
     property string shareToken:""
     property var report:({})
     readonly property bool checking:updates.busy
@@ -113,6 +135,7 @@ Singleton {
     readonly property var battery: lab ? null : UPower.displayDevice
     readonly property bool hasBattery: !!battery?.isPresent
     readonly property bool charging:battery?.state===UPowerDeviceState.Charging
+    readonly property bool onBattery:hasBattery && battery.state===UPowerDeviceState.Discharging
     readonly property int charge: Math.min(100,Math.max(0,Math.round((battery?.percentage ?? 0)*100)))
     property int warningLevel:0
     function batteryCheck() {
@@ -130,6 +153,12 @@ Singleton {
     onChargingChanged:warning.restart()
     onHasBatteryChanged:warning.restart()
     readonly property var blue: lab ? null : Bluetooth.defaultAdapter
+    RadioModel { id:radioModel; adapter:hub.blue; opened:hub.page==="bluetooth" }
+    readonly property var radio:radioModel
+    readonly property int blueCount: blue?.enabled ? blue.devices.values.filter(d=>d?.connected).length : 0
+    readonly property string blueStatus: !blue ? "Sin adaptador" : !blue.enabled ? "Apagado" :
+        blueCount ? blueCount + (blueCount === 1 ? " conectado" : " conectados") :
+        blue.discovering ? "Buscando…" : "Activo"
     readonly property var devices: lab ? [] : Networking.devices.values
     readonly property var connected: {
         for (const dev of devices) {
@@ -143,8 +172,10 @@ Singleton {
     readonly property bool wifi: connected instanceof WifiNetwork
     readonly property bool ethernet: online && !wifi
     readonly property string networkName: connected?.name || (online ? "Red cableada" : "Sin conexión")
-    readonly property var players: Mpris.players.values
-    readonly property var player: players.find(p=>p.isPlaying) || players[0] || null
+    MusicBridge { id:musicBridge; controller:hub }
+    readonly property var music:musicBridge
+    readonly property var players:musicBridge.players
+    readonly property var player:musicBridge.player
     readonly property var notices: server.trackedNotifications.values
     property var popup: null
     property bool hasWeather:false
@@ -207,6 +238,9 @@ Singleton {
             property bool privacy:true
             property bool orbSignals:true
             property bool orbRest:true
+            property bool orbMusic:true
+            property bool musicPulse:true
+            property bool musicInRecordings:false
             property bool batteryAlerts:true
             onBatteryAlertsChanged:warning.restart()
             property bool autoUpdates:true

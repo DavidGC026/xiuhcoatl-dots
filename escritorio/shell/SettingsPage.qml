@@ -12,6 +12,11 @@ Column {
         onClicked:Hub.act(["personalizar"])
     }
     LineItem {
+        glyph:"play";title:"Bienvenida a Xiuhcóatl"
+        detail:"Repetir el recorrido de DVG OS"
+        onClicked:Hub.toggle("welcome",Hub.sheetScreen)
+    }
+    LineItem {
         glyph:"wallpaper"; title:"Fondo de escritorio"
         detail:(Hub.options.wallpaper || Hub.defaultWall).split("/").pop().replace(/\.[^.]+$/,"")
         onClicked:Hub.sub("wallpaper")
@@ -41,7 +46,7 @@ Column {
     LineItem {glyph:"keyboard";title:"Atajos de teclado";onClicked:Hub.sub("shortcuts")}
     LineItem {glyph:"sliders";title:"Centro de control";onClicked:Hub.toggle("system",Hub.sheetScreen)}
     Caption {
-        text:"DVG OS   ·   Xiuhcóatl 2.1.0"; color:Hub.muted; font.pixelSize:13; font.letterSpacing:1
+        text:"DVG OS   ·   Xiuhcóatl 2.2.0"; color:Hub.muted; font.pixelSize:13; font.letterSpacing:1
         anchors.horizontalCenter:parent.horizontalCenter;height:28
     }
 }

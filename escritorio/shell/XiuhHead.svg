@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="190" viewBox="0 0 280 190">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later. Xiuhcóatl de DVG, perfil derecho. -->
+  <defs>
+    <linearGradient id="oro" x2=".2" y2="1">
+      <stop stop-color="#fff5c2"/><stop offset=".22" stop-color="#ffce62"/>
+      <stop offset=".46" stop-color="#c0641e"/><stop offset=".68" stop-color="#ffd279"/>
+      <stop offset="1" stop-color="#894020"/>
+    </linearGradient>
+    <linearGradient id="fuego" x2=".18" y2="1">
+      <stop stop-color="#fff4aa"/><stop offset=".27" stop-color="#ffa930"/>
+      <stop offset=".58" stop-color="#f33417"/><stop offset=".87" stop-color="#ab0625"/>
+      <stop offset="1" stop-color="#540b1d"/>
+    </linearGradient>
+    <linearGradient id="jade" x2=".25" y2="1">
+      <stop stop-color="#baffd4"/><stop offset=".33" stop-color="#26dbb9"/>
+      <stop offset=".64" stop-color="#047681"/><stop offset="1" stop-color="#062039"/>
+    </linearGradient>
+    <linearGradient id="laca" x2=".18" y2="1">
+      <stop stop-color="#ff7442"/><stop offset=".3" stop-color="#dc1531"/>
+      <stop offset=".67" stop-color="#820920"/><stop offset="1" stop-color="#3e061a"/>
+    </linearGradient>
+    <radialGradient id="sol">
+      <stop stop-color="#fff"/><stop offset=".39" stop-color="#fff593"/>
+      <stop offset=".7" stop-color="#ffae10"/><stop offset="1" stop-color="#ff4000"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Llamas de la nuca -->
+    <path fill="#380812" stroke="#381018" stroke-width="9" d="M128 147Q79 171 34 138L61 136Q28 127 18 107L66 110Q22 84 7 51Q47 71 62 61L90 69Q42 33 47 7Q75 40 103 35L147 61L131 17L188 56L176 127Z"/>
+    <path fill="url(#fuego)" stroke="#ffc35a" stroke-width="2.8" d="M137 100C84 88 64 46 9 51C38 71 23 87 86 102L39 79C58 81 75 90 85 105L137 117Z"/>
+    <path fill="url(#fuego)" stroke="#ffce70" stroke-width="2.8" d="M156 86C99 73 54 58 47 7C77 41 91 18 132 52L115 24L152 54Z"/>
+    <path fill="url(#fuego)" stroke="#ffc35a" stroke-width="2.6" d="M149 109C96 93 64 118 17 100Q44 136 111 135L65 144Q47 145 33 139Q82 172 141 145Z"/>
+    <path fill="#ffca64" d="M35 64Q76 69 101 96Q69 76 46 75ZM70 34Q110 41 124 64L81 45ZM37 113L91 116L70 121Z"/>
+    <path fill="url(#jade)" stroke="url(#oro)" stroke-width="4" d="M128 76L69 52L98 88L53 80L92 111L61 124L107 131L83 155L135 138Z"/>
+    <path fill="#24101d" d="M84 66L129 96L117 100ZM77 91L116 108L104 110ZM83 121L118 114L115 120Z"/>
+    <!-- Cabeza y cresta -->
+    <path stroke="#2b0710" stroke-width="9" fill="#260911" d="M95 100L111 67L111 31L155 44L189 57L215 85L238 84L263 94L259 120Q241 134 201 120L187 123L231 154L212 175L165 153L121 150Z"/>
+    <path fill="url(#laca)" stroke="url(#oro)" stroke-width="5" d="M97 113L112 73L107 28Q121 41 151 43L184 54L207 79L239 85L227 109L163 124L149 148L117 134Z"/>
+    <path fill="url(#fuego)" stroke="url(#oro)" stroke-width="3" d="M193 70Q164 35 144 12L149 39L121 29L134 60L108 54L110 74L156 89Z"/>
+    <path fill="#290b14" stroke="#f4a839" stroke-width="3" d="M143 61Q172 48 196 64L210 88L184 111L147 97Z"/>
+    <!-- Mandíbula con greca y colmillos -->
+    <path fill="#170811" d="M153 110L251 107L203 126L235 161L167 146Z"/>
+    <path fill="#fff3c2" stroke="#c97d37" stroke-width="1.8" d="M199 109Q203 125 192 135L214 114L215 126L224 114M233 113Q238 129 224 144Q247 136 249 112ZM196 149L201 134L204 149L220 145L214 159Z"/>
+    <path fill="url(#laca)" stroke="url(#oro)" stroke-width="5" d="M129 128Q175 110 193 134L216 147L235 144Q230 175 211 174L170 154L145 155L137 168L104 153Z"/>
+    <path fill="none" stroke="#ffc167" stroke-width="4.5" d="M145 145L172 140L176 148L206 161L210 154L219 157"/>
+    <path fill="url(#oro)" stroke="#4a1013" stroke-width="2" d="M133 98L154 98L189 107L233 92L260 109L252 124L228 119L201 116L182 121L153 115L165 132L151 144L140 142Z"/>
+    <path fill="#632215" d="M177 112L201 108L245 116L237 120L203 115Z"/>
+    <!-- Hocico curvado -->
+    <path fill="url(#laca)" stroke="url(#oro)" stroke-width="4" d="M181 103L192 83L219 88L228 71L246 65L265 78L267 105L256 120L230 110L222 102Z"/>
+    <path fill="url(#oro)" d="M207 88L227 66Q227 40 259 44L248 53L246 63Q263 68 268 82L254 84L241 73L228 95Z"/>
+    <path fill="#34101a" stroke="#ffc768" stroke-width="2.7" d="M236 100L237 87L251 83L260 94L254 105L242 105L243 96L251 94"/>
+    <path fill="#ffdd83" d="M209 94L224 97L221 103L207 99Z"/>
+    <!-- Ojo bajo la ceja -->
+    <path fill="#090711" stroke="#f6491d" stroke-width="3" d="M144 66L184 70L200 87Q176 115 153 88Z"/>
+    <path fill="url(#sol)" d="M153 72Q185 73 193 86Q169 108 153 72Z"/>
+    <path fill="#270915" d="M173 73Q167 84 177 94Q182 81 177 75Z"/>
+    <path fill="#fffdeb" d="M159 75L176 77L172 82Z"/>
+    <path fill="url(#oro)" stroke="#52101b" stroke-width="2.5" d="M138 53L193 63L212 84L194 82L183 74L151 71L148 85L136 81Z"/>
+    <path fill="#fff6b5" d="M143 56L191 64L198 73L177 66L148 63Z"/>
+    <!-- Orejera de turquesa -->
+    <path fill="#661122" stroke="url(#oro)" stroke-width="4" d="M108 70L138 72L161 96L157 126L134 145L104 136L84 111L91 84Z"/>
+    <circle cx="123" cy="107" r="32" fill="#220b13" stroke="url(#oro)" stroke-width="6"/>
+    <path fill="url(#jade)" stroke="#ffcf78" stroke-width="3.5" d="M123 79L151 107L123 135L95 107Z"/>
+    <path fill="none" stroke="#073744" stroke-width="5" d="M112 115L108 105L122 91L139 107L124 122L116 113L126 103"/>
+    <path fill="#d1ffde" d="M101 107L123 83L118 93Z"/>
+    <circle cx="123" cy="107" r="5" fill="#ffde83"/>
+    <path fill="#ffebad" d="M110 65L120 61L131 67L120 71ZM164 118L180 127L164 131Z"/>
+  </g>
+</svg>
