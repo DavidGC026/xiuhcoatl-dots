@@ -264,7 +264,13 @@ PanelWindow {
             ItemButton {
                 visible:bar.normal && !!Hub.blue
                 glyph:"bt";fg:Hub.blue?.enabled?Hub.gold:Hub.muted
-                tip:Hub.blue?.enabled?"Bluetooth activo":"Bluetooth apagado"
+                tip:"Bluetooth · "+Hub.blueStatus
+                Rectangle {
+                    visible:Hub.blueCount>0
+                    width:8;height:8;radius:4;color:"#85e4b0"
+                    border.color:Hub.ink;border.width:1
+                    x:Math.round(parent.width/2+5);y:Math.round(parent.height/2+3)
+                }
                 onClicked:bar.show("bluetooth")
             }
             ItemButton {

@@ -3,7 +3,7 @@ import QtQuick
 
 Chip {
     id: button
-    activeFocusOnTab: enabled && visible
+    activeFocusOnTab: true
     implicitHeight: 42
     Keys.onReturnPressed: clicked()
     Keys.onEnterPressed: clicked()

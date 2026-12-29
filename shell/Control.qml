@@ -16,7 +16,7 @@ Column {
         }
         LineItem {
             width:control.half; glyph:"bt";title:"Bluetooth"
-            detail:Hub.blue?.enabled?"Activo":Hub.blue?"Apagado":"Sin adaptador"
+            detail:Hub.blueStatus
             active:!!Hub.blue?.enabled;showEnd:false
             onClicked:Hub.sub("bluetooth")
         }

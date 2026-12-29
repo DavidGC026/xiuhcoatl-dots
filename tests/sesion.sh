@@ -146,6 +146,16 @@ if [[ -f "$src/tests/redes.qml" ]]; then
     grep -q XIUH_RED_OK red.log || { tail -15 red.log; exit 1; }
     echo "Wi-Fi, red guardada, clave, pérdida de señal, radio y Ethernet comprobados en aislamiento."
 fi
+if [[ -f "$src/tests/bluetooth.qml" ]]; then
+    dir="$XDG_RUNTIME_DIR/bluetooth"
+    mkdir -p "$dir"
+    cp "$src/shell/RadioModel.qml" "$src/tests/RadioFixture.qml" "$dir/"
+    cp "$src/tests/bluetooth.qml" "$dir/shell.qml"
+    printf 'pragma Singleton\nimport QtQuick\nQtObject { readonly property bool lab: true }\n' >"$dir/Hub.qml"
+    timeout 10 "${motor:-qs}" -p "$dir/shell.qml" -n >bluetooth.log 2>&1
+    grep -q XIUH_BLUETOOTH_OK bluetooth.log || { tail -20 bluetooth.log; exit 1; }
+    echo "Bluetooth, batería, búsqueda, confirmación, PIN y cancelación comprobados en aislamiento."
+fi
 for page in system settings welcome clocks calendar wallpaper volume network bluetooth music clipboard windows shortcuts notifications energy updates appearance displays phone history recorder power;do
     xiuhcoatl panel "$page"
     sleep .20

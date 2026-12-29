@@ -610,7 +610,7 @@ def install(binary, old, engine=None):
         verify_new(remote)
         if not old:
             meta["archived"] = migracion.archive(folder)
-        meta.update({"version": "2.1.0", "files": {relative(p): fingerprint(p) for p in entries}})
+        meta.update({"version": "2.2.0", "files": {relative(p): fingerprint(p) for p in entries}})
         write_json(STATUS, meta)
         check_managed(meta)
         print("Xiuhcóatl instalado. Atajos activos", sum(bindings().values()))

@@ -49,7 +49,7 @@ Item {
         case 2: return "Super + "+(picked+1)+" te lleva al espacio "+(picked+1)+". Con Super + Mayús + "+(picked+1)+" envías allí la ventana activa."
         case 3: return [
             "Abre Conexiones de red con Super + N. Elige tu Wi-Fi o revisa el enlace por cable en Ethernet.",
-            "Pulsa el símbolo de Bluetooth en la barra. Para vincular un equipo nuevo, elige Gestionar dispositivos.",
+            "Abre Bluetooth en la barra y pulsa Emparejar. Comprueba el código en ambos equipos. En Gestionar dispositivos puedes cambiar el nombre o volver a conectar.",
             "Con ambos equipos en la misma red, vincúlalos con KDE Connect. Abre Ajustes → Teléfono para compartir archivos."
         ][picked]
         case 4: return [

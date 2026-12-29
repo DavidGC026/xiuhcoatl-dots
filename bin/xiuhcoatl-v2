@@ -21,7 +21,7 @@ def capture_command(action):
     try:
         version = json.loads(STATE.read_text())["version"]
         integrated = (LOCAL.is_file() and LOCAL.with_name("dvg-orbita").is_file()
-                      and version in ("2.0.1", "2.1.0"))
+                      and version in ("2.0.1", "2.1.0", "2.2.0"))
     except (OSError, ValueError, KeyError, TypeError):
         integrated = False
     cli = LOCAL if integrated else BIN / "xiuhcoatl"
@@ -29,7 +29,7 @@ def capture_command(action):
         raise SystemExit("Abre Capturas DVG en una sesión de Hyprland.")
     if action in ("pause", "resume"):
         if integrated and version == "2.0.1":
-            raise SystemExit("Activa Xiuhcóatl 2.1.0 para pausar y reanudar.")
+            raise SystemExit("Activa Xiuhcóatl 2.2.0 para pausar y reanudar.")
         return [cli, "record", action]
     if action == "stop" or subprocess.check_output([cli, "recording"], timeout=4).strip() == b"true":
         return [cli, "record", "stop"]
@@ -40,7 +40,7 @@ def capture_command(action):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Xiuhcóatl 2.1.0 para Hyprland. Instalar el paquete conserva la sesión y el perfil de 1.x.",
+        description="Xiuhcóatl 2.2.0 para Hyprland. Instalar el paquete conserva la sesión y el perfil de 1.x.",
         epilog="Ejecuta --quitar antes de desinstalar el paquete si activaste el perfil y quieres volver al anterior.",
         allow_abbrev=False,
     )
@@ -52,11 +52,11 @@ def main():
     group.add_argument("--vista-previa", action="store_true", help="probar Órbita en una ventana")
     group.add_argument("--exportar", metavar="CARPETA", help="exportar los archivos a un directorio nuevo")
     group.add_argument("--comprobar", action="store_true", help="validar las dependencias y la configuración Lua")
-    group.add_argument("--activar", action="store_true", help="respaldar el perfil compatible y cambiar a 2.1.0")
+    group.add_argument("--activar", action="store_true", help="respaldar el perfil compatible y cambiar a 2.2.0")
     group.add_argument("--estado", action="store_true", help="comprobar el escritorio activado")
     group.add_argument("--autenticacion", choices=("dvg", "original"), help="cambiar el tema de Polkit")
     group.add_argument("--quitar", action="store_true", help="restaurar el perfil previo del usuario")
-    parser.add_argument("--version", action="version", version="Xiuhcóatl 2.1.0")
+    parser.add_argument("--version", action="version", version="Xiuhcóatl 2.2.0")
     args = parser.parse_args()
     if not any(vars(args).values()):
         parser.print_help()

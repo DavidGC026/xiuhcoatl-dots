@@ -5,6 +5,7 @@ import Quickshell.Networking
 
 Column {
     id: page
+    Component.onCompleted:page.forceActiveFocus()
     property alias service: net.service
     readonly property int space: Math.min(840, Math.max(449, parent?.pageHeight ?? 710))
     readonly property bool compact: space < 595 || width < 420

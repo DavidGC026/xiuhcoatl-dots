@@ -63,7 +63,7 @@ PanelWindow {
             id:card
             readonly property bool center:win.page==="calendar" || win.page==="power" || win.page==="windows"
             readonly property bool wide:["shortcuts","wallpaper","windows","displays","history","updates","appearance"].includes(win.page)
-            width:Math.min(win.width-26,win.page==="network"?524:wide?610:456)
+            width:Math.min(win.width-26,["network","bluetooth"].includes(win.page)?524:wide?610:456)
             height:Math.min(win.height-85,118+(section.item?.implicitHeight || 0))
             x: center ? Math.round((root.width-width)*.5) : win.width-width-16
             y:win.page==="power"||win.page==="windows"?Math.round((win.height-height)*.5):60

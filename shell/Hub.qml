@@ -153,6 +153,12 @@ Singleton {
     onChargingChanged:warning.restart()
     onHasBatteryChanged:warning.restart()
     readonly property var blue: lab ? null : Bluetooth.defaultAdapter
+    RadioModel { id:radioModel; adapter:hub.blue; opened:hub.page==="bluetooth" }
+    readonly property var radio:radioModel
+    readonly property int blueCount: blue?.enabled ? blue.devices.values.filter(d=>d?.connected).length : 0
+    readonly property string blueStatus: !blue ? "Sin adaptador" : !blue.enabled ? "Apagado" :
+        blueCount ? blueCount + (blueCount === 1 ? " conectado" : " conectados") :
+        blue.discovering ? "Buscando…" : "Activo"
     readonly property var devices: lab ? [] : Networking.devices.values
     readonly property var connected: {
         for (const dev of devices) {

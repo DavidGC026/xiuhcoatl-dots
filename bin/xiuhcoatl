@@ -726,6 +726,13 @@ def main(args):
     if cmd == "start":
         with guard("sesion"):
             session()
+    elif cmd == "bluetooth":
+        try:
+            from xiuh.bluetooth import main as bluetooth
+        except ImportError:
+            print('{"event":"error","reason":"MissingGio"}')
+            raise SystemExit(1)
+        raise SystemExit(bluetooth(args[1:]))
     elif cmd in SERVICES:
         try:
             service = importlib.import_module("xiuh." + cmd)
@@ -745,7 +752,7 @@ def main(args):
         else:
             print(json.dumps(result))
     elif cmd == "estado":
-        print("Xiuhcóatl 2.1.0 ·", ctl("estado"), "·", out(str(ORBITA), "--estado-inicio"))
+        print("Xiuhcóatl 2.2.0 ·", ctl("estado"), "·", out(str(ORBITA), "--estado-inicio"))
     elif cmd in ("stop", "reload"):
         pid = session_pid()
         if cmd == "reload":
